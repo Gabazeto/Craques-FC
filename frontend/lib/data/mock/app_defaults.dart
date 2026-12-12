@@ -19,7 +19,8 @@ abstract final class AppDefaults {
       sigla: 'GRE',
       corPrimaria: Color(0xFF1D4ED8),
       corSecundaria: Colors.white,
-      logoUrl: 'https://media.api-sports.io/football/teams/130.png',
+      logoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Gremio_logo.svg/langpt-330px-Gremio_logo.svg.png',
     ),
     Club(
       id: 'int',
@@ -28,7 +29,8 @@ abstract final class AppDefaults {
       sigla: 'INT',
       corPrimaria: Color(0xFFDC2626),
       corSecundaria: Colors.white,
-      logoUrl: 'https://media.api-sports.io/football/teams/119.png',
+      logoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Sport_Club_Internacional_logo.svg/langpt-330px-Sport_Club_Internacional_logo.svg.png',
     ),
     Club(
       id: 'juv',
@@ -37,7 +39,8 @@ abstract final class AppDefaults {
       sigla: 'JUV',
       corPrimaria: Color(0xFF16A34A),
       corSecundaria: Colors.white,
-      logoUrl: 'https://media.api-sports.io/football/teams/152.png',
+      logoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Esporte_Clube_Juventude_logo.svg/langpt-330px-Esporte_Clube_Juventude_logo.svg.png',
     ),
     Club(
       id: 'cax',
@@ -46,7 +49,8 @@ abstract final class AppDefaults {
       sigla: 'CAX',
       corPrimaria: Color(0xFF991B1B),
       corSecundaria: Color(0xFF1D4ED8),
-      logoUrl: 'https://media.api-sports.io/football/teams/7781.png',
+      logoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Escudo_Oficial_da_Sociedade_Esportiva_e_Recreativa_Caxias_do_Sul.svg/langpt-330px-Escudo_Oficial_da_Sociedade_Esportiva_e_Recreativa_Caxias_do_Sul.svg.png',
     ),
     Club(
       id: 'ypi',
@@ -55,7 +59,8 @@ abstract final class AppDefaults {
       sigla: 'YPI',
       corPrimaria: Color(0xFFCA8A04),
       corSecundaria: Color(0xFF16A34A),
-      logoUrl: 'https://media.api-sports.io/football/teams/7775.png',
+      logoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Ypiranga_Futebol_Clube.png/330px-Ypiranga_Futebol_Clube.png',
     ),
     Club(
       id: 'bra',
@@ -64,7 +69,8 @@ abstract final class AppDefaults {
       sigla: 'BRA',
       corPrimaria: Color(0xFFDC2626),
       corSecundaria: Color(0xFF0F172A),
-      logoUrl: 'https://media.api-sports.io/football/teams/145.png',
+      logoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Gr%C3%AAmio_Esportivo_Brasil_%28Pelotas%2C_Rio_Grande_do_Sul%29_logo_%281_silver_star%29.svg/langpt-330px-Gr%C3%AAmio_Esportivo_Brasil_%28Pelotas%2C_Rio_Grande_do_Sul%29_logo_%281_silver_star%29.svg.png',
     ),
     Club(
       id: 'gua',
@@ -73,7 +79,8 @@ abstract final class AppDefaults {
       sigla: 'GUA',
       corPrimaria: Color(0xFFB91C1C),
       corSecundaria: Colors.white,
-      logoUrl: 'https://media.api-sports.io/football/teams/15426.png',
+      logoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Guarany_Futebol_Clube.svg/langpt-330px-Guarany_Futebol_Clube.svg.png',
     ),
     Club(
       id: 'pfu',
@@ -82,7 +89,8 @@ abstract final class AppDefaults {
       sigla: 'PFU',
       corPrimaria: Color(0xFF15803D),
       corSecundaria: Colors.white,
-      logoUrl: 'https://media.api-sports.io/football/teams/7801.png',
+      logoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Esporte_Clube_Passo_Fundo_logo.svg/langpt-330px-Esporte_Clube_Passo_Fundo_logo.svg.png',
     ),
     Club(
       id: 'mon',
@@ -91,7 +99,8 @@ abstract final class AppDefaults {
       sigla: 'MON',
       corPrimaria: Color(0xFF0284C7),
       corSecundaria: Colors.white,
-      logoUrl: 'https://media.api-sports.io/football/teams/20420.png',
+      logoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/Monsoon_Futebol_Clube_logo.png/330px-Monsoon_Futebol_Clube_logo.png',
     ),
     Club(
       id: 'sjo',
@@ -100,7 +109,8 @@ abstract final class AppDefaults {
       sigla: 'SJO',
       corPrimaria: Color(0xFF1E40AF),
       corSecundaria: Colors.white,
-      logoUrl: 'https://media.api-sports.io/football/teams/7778.png',
+      logoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Esporte_Clube_S%C3%A3o_Jos%C3%A9_logo.png/330px-Esporte_Clube_S%C3%A3o_Jos%C3%A9_logo.png',
     ),
     Club(
       id: 'nha',
@@ -109,7 +119,8 @@ abstract final class AppDefaults {
       sigla: 'NHA',
       corPrimaria: Color(0xFF2563EB),
       corSecundaria: Colors.white,
-      logoUrl: 'https://media.api-sports.io/football/teams/7784.png',
+      logoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Esporte_Clube_Novo_Hamburgo.svg/langpt-330px-Esporte_Clube_Novo_Hamburgo.svg.png',
     ),
     Club(
       id: 'slu',
@@ -118,7 +129,8 @@ abstract final class AppDefaults {
       sigla: 'SLU',
       corPrimaria: Color(0xFFDC2626),
       corSecundaria: Colors.white,
-      logoUrl: 'https://media.api-sports.io/football/teams/7787.png',
+      logoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/S%C3%83O-LUIZ.png/330px-S%C3%83O-LUIZ.png',
     ),
     Club(
       id: 'fla',
@@ -127,7 +139,8 @@ abstract final class AppDefaults {
       sigla: 'FLA',
       corPrimaria: Color(0xFFDC2626),
       corSecundaria: Color(0xFF0F172A),
-      logoUrl: 'https://media.api-sports.io/football/teams/127.png',
+      logoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Clube_de_Regatas_do_Flamengo_logo.svg/langpt-330px-Clube_de_Regatas_do_Flamengo_logo.svg.png',
     ),
     Club(
       id: 'pal',
@@ -136,7 +149,8 @@ abstract final class AppDefaults {
       sigla: 'PAL',
       corPrimaria: Color(0xFF16A34A),
       corSecundaria: Colors.white,
-      logoUrl: 'https://media.api-sports.io/football/teams/121.png',
+      logoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Sociedade_Esportiva_Palmeiras_logo_%281_red_star%29.svg/langpt-330px-Sociedade_Esportiva_Palmeiras_logo_%281_red_star%29.svg.png',
     ),
   ];
 
@@ -148,7 +162,8 @@ abstract final class AppDefaults {
       nome: 'Sergio Rochet',
       posicao: PlayerPosition.gol,
       clubId: 'int',
-      photoUrl: 'https://media.api-sports.io/football/players/10540.png',
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Sergio_Rochet_%282022%29.jpg/330px-Sergio_Rochet_%282022%29.jpg',
       preco: 11.40,
       mediaPontos: 7.10,
       ultimaPontuacao: 11.00,
@@ -159,41 +174,44 @@ abstract final class AppDefaults {
     Player(
       id: 'gau_gol_2',
       apiExternalId: 2419,
-      nome: 'Tiago Volpi',
+      nome: 'Agustín Marchesín',
       posicao: PlayerPosition.gol,
       clubId: 'gre',
-      photoUrl: 'https://media.api-sports.io/football/players/2419.png',
-      preco: 10.20,
-      mediaPontos: 6.30,
-      ultimaPontuacao: 8.00,
-      variacaoPreco: 0.70,
+      photoUrl:
+          'https://upload.wikimedia.org/wikipedia/commons/e/ee/Agustin-Marchesin.jpg',
+      preco: 10.60,
+      mediaPontos: 6.55,
+      ultimaPontuacao: 8.50,
+      variacaoPreco: 0.75,
       status: PlayerStatus.provavel,
     ),
     Player(
       id: 'gau_gol_3',
       apiExternalId: 10265,
-      nome: 'Gustavo Martins',
+      nome: 'Jandrei',
       posicao: PlayerPosition.gol,
       clubId: 'juv',
-      photoUrl: 'https://media.api-sports.io/football/players/10265.png',
-      preco: 7.80,
-      mediaPontos: 4.85,
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/JANDREI_-_S%C3%A9rie_A_-_CORINTHIANS_0_X_0_S%C3%83O_PAULO_%28cropped%29.jpg/330px-JANDREI_-_S%C3%A9rie_A_-_CORINTHIANS_0_X_0_S%C3%83O_PAULO_%28cropped%29.jpg',
+      preco: 8.10,
+      mediaPontos: 5.05,
       ultimaPontuacao: 6.00,
-      variacaoPreco: 0.25,
+      variacaoPreco: 0.30,
       status: PlayerStatus.provavel,
     ),
     // LAT
     Player(
       id: 'gau_lat_1',
       apiExternalId: 6280,
-      nome: 'Alexandro Bernabei',
+      nome: 'Renê',
       posicao: PlayerPosition.lat,
       clubId: 'int',
-      photoUrl: 'https://media.api-sports.io/football/players/6280.png',
-      preco: 12.80,
-      mediaPontos: 7.65,
-      ultimaPontuacao: 12.50,
-      variacaoPreco: 1.60,
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/Ren%C3%AA_Rodrigues_Martins.jpg/330px-Ren%C3%AA_Rodrigues_Martins.jpg',
+      preco: 11.40,
+      mediaPontos: 6.85,
+      ultimaPontuacao: 10.50,
+      variacaoPreco: 1.15,
       status: PlayerStatus.provavel,
       emAlta: true,
     ),
@@ -203,7 +221,8 @@ abstract final class AppDefaults {
       nome: 'João Pedro',
       posicao: PlayerPosition.lat,
       clubId: 'gre',
-      photoUrl: 'https://media.api-sports.io/football/players/10315.png',
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/Joao-pedro-palmeiras-2016.jpg/330px-Joao-pedro-palmeiras-2016.jpg',
       preco: 10.60,
       mediaPontos: 6.40,
       ultimaPontuacao: 9.50,
@@ -216,7 +235,8 @@ abstract final class AppDefaults {
       nome: 'Alan Ruschel',
       posicao: PlayerPosition.lat,
       clubId: 'juv',
-      photoUrl: 'https://media.api-sports.io/football/players/10099.png',
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Alanruschel.jpg/330px-Alanruschel.jpg',
       preco: 8.40,
       mediaPontos: 5.20,
       ultimaPontuacao: 6.50,
@@ -229,9 +249,24 @@ abstract final class AppDefaults {
       nome: 'Bruno Gomes',
       posicao: PlayerPosition.lat,
       clubId: 'int',
-      photoUrl: 'https://media.api-sports.io/football/players/10052.png',
-      preco: 9.50,
-      mediaPontos: 5.90,
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Bruno_Gomes_-_Internacional_2024.png/330px-Bruno_Gomes_-_Internacional_2024.png',
+      preco: 9.80,
+      mediaPontos: 6.10,
+      ultimaPontuacao: 8.00,
+      variacaoPreco: 0.55,
+      status: PlayerStatus.provavel,
+    ),
+    Player(
+      id: 'gau_lat_5',
+      apiExternalId: 10055,
+      nome: 'Reinaldo',
+      posicao: PlayerPosition.lat,
+      clubId: 'gre',
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/Reinaldo-Sao-Paulo-Juventude-jun-2022.jpg/330px-Reinaldo-Sao-Paulo-Juventude-jun-2022.jpg',
+      preco: 9.90,
+      mediaPontos: 6.00,
       ultimaPontuacao: 7.50,
       variacaoPreco: 0.45,
       status: PlayerStatus.provavel,
@@ -243,7 +278,8 @@ abstract final class AppDefaults {
       nome: 'Vitão',
       posicao: PlayerPosition.zag,
       clubId: 'int',
-      photoUrl: 'https://media.api-sports.io/football/players/10045.png',
+      photoUrl:
+          'https://upload.wikimedia.org/wikipedia/commons/c/cf/Vit%C3%A3o2020.jpg',
       preco: 12.20,
       mediaPontos: 7.05,
       ultimaPontuacao: 11.00,
@@ -257,7 +293,8 @@ abstract final class AppDefaults {
       nome: 'Walter Kannemann',
       posicao: PlayerPosition.zag,
       clubId: 'gre',
-      photoUrl: 'https://media.api-sports.io/football/players/10467.png',
+      photoUrl:
+          'https://upload.wikimedia.org/wikipedia/commons/5/5c/Walter_Kannemann_entreinamento.png',
       preco: 10.80,
       mediaPontos: 6.30,
       ultimaPontuacao: 8.50,
@@ -270,7 +307,8 @@ abstract final class AppDefaults {
       nome: 'Rodrigo Ely',
       posicao: PlayerPosition.zag,
       clubId: 'gre',
-      photoUrl: 'https://media.api-sports.io/football/players/10510.png',
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Rodrigo_Ely_2016_ICC.jpg/330px-Rodrigo_Ely_2016_ICC.jpg',
       preco: 8.90,
       mediaPontos: 5.15,
       ultimaPontuacao: 6.00,
@@ -280,14 +318,29 @@ abstract final class AppDefaults {
     Player(
       id: 'gau_zag_4',
       apiExternalId: 10488,
-      nome: 'Zé Marcos',
+      nome: 'Gabriel Mercado',
       posicao: PlayerPosition.zag,
-      clubId: 'juv',
-      photoUrl: 'https://media.api-sports.io/football/players/10488.png',
-      preco: 7.40,
-      mediaPontos: 4.50,
-      ultimaPontuacao: 5.00,
-      variacaoPreco: 0.15,
+      clubId: 'int',
+      photoUrl:
+          'https://upload.wikimedia.org/wikipedia/commons/5/56/FRA-ARG_%2816%29_%28cropped%29.jpg',
+      preco: 9.40,
+      mediaPontos: 5.65,
+      ultimaPontuacao: 7.00,
+      variacaoPreco: 0.35,
+      status: PlayerStatus.provavel,
+    ),
+    Player(
+      id: 'gau_zag_5',
+      apiExternalId: 10490,
+      nome: 'Jemerson',
+      posicao: PlayerPosition.zag,
+      clubId: 'gre',
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/399036_sPICT.jpg/330px-399036_sPICT.jpg',
+      preco: 8.60,
+      mediaPontos: 5.10,
+      ultimaPontuacao: 5.50,
+      variacaoPreco: 0.20,
       status: PlayerStatus.provavel,
     ),
     // MEI
@@ -297,7 +350,8 @@ abstract final class AppDefaults {
       nome: 'Alan Patrick',
       posicao: PlayerPosition.mei,
       clubId: 'int',
-      photoUrl: 'https://media.api-sports.io/football/players/10188.png',
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Alan_Patrick_at_Internacional_in_2023.png/330px-Alan_Patrick_at_Internacional_in_2023.png',
       preco: 16.90,
       mediaPontos: 9.45,
       ultimaPontuacao: 16.00,
@@ -308,14 +362,15 @@ abstract final class AppDefaults {
     Player(
       id: 'gau_mei_2',
       apiExternalId: 6422,
-      nome: 'Franco Cristaldo',
+      nome: 'Fernando',
       posicao: PlayerPosition.mei,
-      clubId: 'gre',
-      photoUrl: 'https://media.api-sports.io/football/players/6422.png',
-      preco: 13.80,
-      mediaPontos: 8.10,
-      ultimaPontuacao: 13.50,
-      variacaoPreco: 1.45,
+      clubId: 'int',
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Fernando_Francisco_Reges_2020.jpg/330px-Fernando_Francisco_Reges_2020.jpg',
+      preco: 13.20,
+      mediaPontos: 7.80,
+      ultimaPontuacao: 11.50,
+      variacaoPreco: 1.25,
       status: PlayerStatus.provavel,
       emAlta: true,
     ),
@@ -325,7 +380,8 @@ abstract final class AppDefaults {
       nome: 'Nenê',
       posicao: PlayerPosition.mei,
       clubId: 'juv',
-      photoUrl: 'https://media.api-sports.io/football/players/10048.png',
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/NeneSPFC2018B_%28cropped_2%29.jpg/330px-NeneSPFC2018B_%28cropped_2%29.jpg',
       preco: 11.20,
       mediaPontos: 6.90,
       ultimaPontuacao: 9.50,
@@ -338,7 +394,8 @@ abstract final class AppDefaults {
       nome: 'Thiago Maia',
       posicao: PlayerPosition.mei,
       clubId: 'int',
-      photoUrl: 'https://media.api-sports.io/football/players/10011.png',
+      photoUrl:
+          'https://upload.wikimedia.org/wikipedia/commons/9/96/Brasil_estreia_contra_a_%C3%81frica_do_Sul_no_Man%C3%A9_Garrincha_%E2%80%94_%D0%BA%D0%BE%D0%BF%D0%B8%D1%8F_%283%29.jpg',
       preco: 9.80,
       mediaPontos: 5.75,
       ultimaPontuacao: 6.00,
@@ -351,24 +408,12 @@ abstract final class AppDefaults {
       nome: 'Edenílson',
       posicao: PlayerPosition.mei,
       clubId: 'gre',
-      photoUrl: 'https://media.api-sports.io/football/players/10190.png',
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/Edeilson_%28cropped%29.jpg/330px-Edeilson_%28cropped%29.jpg',
       preco: 9.10,
       mediaPontos: 5.40,
       ultimaPontuacao: 6.50,
       variacaoPreco: 0.30,
-      status: PlayerStatus.provavel,
-    ),
-    Player(
-      id: 'gau_mei_6',
-      apiExternalId: 284457,
-      nome: 'Miguel Monsalve',
-      posicao: PlayerPosition.mei,
-      clubId: 'gre',
-      photoUrl: 'https://media.api-sports.io/football/players/284457.png',
-      preco: 10.40,
-      mediaPontos: 6.25,
-      ultimaPontuacao: 8.50,
-      variacaoPreco: 0.65,
       status: PlayerStatus.provavel,
     ),
     // ATA
@@ -378,7 +423,8 @@ abstract final class AppDefaults {
       nome: 'Martin Braithwaite',
       posicao: PlayerPosition.ata,
       clubId: 'gre',
-      photoUrl: 'https://media.api-sports.io/football/players/2939.png',
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Martin_Braithwaite_Web_Summit_2021.jpg/330px-Martin_Braithwaite_Web_Summit_2021.jpg',
       preco: 16.50,
       mediaPontos: 9.20,
       ultimaPontuacao: 14.50,
@@ -392,7 +438,8 @@ abstract final class AppDefaults {
       nome: 'Rafael Borré',
       posicao: PlayerPosition.ata,
       clubId: 'int',
-      photoUrl: 'https://media.api-sports.io/football/players/9975.png',
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/RAFAEL_BORRE_%28cropped2%29.jpg/330px-RAFAEL_BORRE_%28cropped2%29.jpg',
       preco: 15.60,
       mediaPontos: 8.65,
       ultimaPontuacao: 13.00,
@@ -406,7 +453,8 @@ abstract final class AppDefaults {
       nome: 'Wesley Ribeiro',
       posicao: PlayerPosition.ata,
       clubId: 'int',
-      photoUrl: 'https://media.api-sports.io/football/players/10355.png',
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Wesley-Palmeiras-Cuiaba-jul-2022.jpg/330px-Wesley-Palmeiras-Cuiaba-jul-2022.jpg',
       preco: 12.10,
       mediaPontos: 7.25,
       ultimaPontuacao: 9.00,
@@ -419,11 +467,41 @@ abstract final class AppDefaults {
       nome: 'Cristian Pavón',
       posicao: PlayerPosition.ata,
       clubId: 'gre',
-      photoUrl: 'https://media.api-sports.io/football/players/6391.png',
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/NIG-ARG_%2813%29.jpg/330px-NIG-ARG_%2813%29.jpg',
       preco: 11.40,
       mediaPontos: 6.45,
       ultimaPontuacao: 7.50,
       variacaoPreco: 0.45,
+      status: PlayerStatus.provavel,
+    ),
+    Player(
+      id: 'gau_ata_5',
+      apiExternalId: 2806,
+      nome: 'Enner Valencia',
+      posicao: PlayerPosition.ata,
+      clubId: 'int',
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Enner_Valencia_Cote_D%27Ivoire_v_Ecuador_14_June_2026-95.jpg/330px-Enner_Valencia_Cote_D%27Ivoire_v_Ecuador_14_June_2026-95.jpg',
+      preco: 14.90,
+      mediaPontos: 8.20,
+      ultimaPontuacao: 12.00,
+      variacaoPreco: 1.30,
+      status: PlayerStatus.provavel,
+      emAlta: true,
+    ),
+    Player(
+      id: 'gau_ata_6',
+      apiExternalId: 2594,
+      nome: 'Yeferson Soteldo',
+      posicao: PlayerPosition.ata,
+      clubId: 'gre',
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/Soteldo_2018_%28cropped%29.jpg/330px-Soteldo_2018_%28cropped%29.jpg',
+      preco: 12.70,
+      mediaPontos: 7.35,
+      ultimaPontuacao: 10.00,
+      variacaoPreco: 0.90,
       status: PlayerStatus.provavel,
     ),
     // TEC
@@ -433,7 +511,8 @@ abstract final class AppDefaults {
       nome: 'Roger Machado',
       posicao: PlayerPosition.tec,
       clubId: 'int',
-      photoUrl: 'https://media.api-sports.io/football/players/10252.png',
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Roger_Machado.png/330px-Roger_Machado.png',
       preco: 11.20,
       mediaPontos: 6.90,
       ultimaPontuacao: 8.60,
@@ -446,11 +525,26 @@ abstract final class AppDefaults {
       nome: 'Gustavo Quinteros',
       posicao: PlayerPosition.tec,
       clubId: 'gre',
-      photoUrl: 'https://media.api-sports.io/football/players/10444.png',
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Universidad_Cat%C3%B3lica_-_Rosario_Central_20190313_07.jpg/330px-Universidad_Cat%C3%B3lica_-_Rosario_Central_20190313_07.jpg',
       preco: 10.60,
       mediaPontos: 6.30,
       ultimaPontuacao: 7.40,
       variacaoPreco: 0.50,
+      status: PlayerStatus.provavel,
+    ),
+    Player(
+      id: 'gau_tec_3',
+      apiExternalId: 10445,
+      nome: 'Fábio Matias',
+      posicao: PlayerPosition.tec,
+      clubId: 'juv',
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/F%C3%A1bio_Matias_2025.png/330px-F%C3%A1bio_Matias_2025.png',
+      preco: 8.80,
+      mediaPontos: 5.45,
+      ultimaPontuacao: 6.20,
+      variacaoPreco: 0.30,
       status: PlayerStatus.provavel,
     ),
     // Brasileirão Série A
@@ -460,11 +554,27 @@ abstract final class AppDefaults {
       nome: 'Weverton',
       posicao: PlayerPosition.gol,
       clubId: 'pal',
-      photoUrl: 'https://media.api-sports.io/football/players/2417.png',
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Weverton_Brazil_V_Morocco_13_June_2026-67_%28cropped%29.jpg/330px-Weverton_Brazil_V_Morocco_13_June_2026-67_%28cropped%29.jpg',
       preco: 10.50,
       mediaPontos: 6.45,
       ultimaPontuacao: 14.00,
       variacaoPreco: 1.20,
+      status: PlayerStatus.provavel,
+      emAlta: true,
+    ),
+    Player(
+      id: 'bra_zag_1',
+      apiExternalId: 2566,
+      nome: 'Gustavo Gómez',
+      posicao: PlayerPosition.zag,
+      clubId: 'pal',
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Gustavo_Gomez_France_v_Paraguay_4_July_2026-029.jpg/330px-Gustavo_Gomez_France_v_Paraguay_4_July_2026-029.jpg',
+      preco: 14.20,
+      mediaPontos: 8.10,
+      ultimaPontuacao: 12.00,
+      variacaoPreco: 1.15,
       status: PlayerStatus.provavel,
       emAlta: true,
     ),
@@ -474,7 +584,8 @@ abstract final class AppDefaults {
       nome: 'Giorgian Arrascaeta',
       posicao: PlayerPosition.mei,
       clubId: 'fla',
-      photoUrl: 'https://media.api-sports.io/football/players/10009.png',
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fa/Arrascaeta_Libertadores_2021.jpg/330px-Arrascaeta_Libertadores_2021.jpg',
       preco: 16.80,
       mediaPontos: 9.40,
       ultimaPontuacao: 16.50,
@@ -488,13 +599,28 @@ abstract final class AppDefaults {
       nome: 'Pedro Guilherme',
       posicao: PlayerPosition.ata,
       clubId: 'fla',
-      photoUrl: 'https://media.api-sports.io/football/players/10324.png',
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/2025-02-18_Pedro_Guilherme_Abreu_dos_Santos.jpg/330px-2025-02-18_Pedro_Guilherme_Abreu_dos_Santos.jpg',
       preco: 17.50,
       mediaPontos: 9.85,
       ultimaPontuacao: 18.00,
       variacaoPreco: 2.40,
       status: PlayerStatus.provavel,
       emAlta: true,
+    ),
+    Player(
+      id: 'bra_tec_1',
+      apiExternalId: 10446,
+      nome: 'Abel Ferreira',
+      posicao: PlayerPosition.tec,
+      clubId: 'pal',
+      photoUrl:
+          'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/Audi%C3%AAncia_com_Abel_Ferreira%2C_T%C3%A9cnico_do_Palmeiras_%28cropped%29.jpg/330px-Audi%C3%AAncia_com_Abel_Ferreira%2C_T%C3%A9cnico_do_Palmeiras_%28cropped%29.jpg',
+      preco: 13.40,
+      mediaPontos: 8.10,
+      ultimaPontuacao: 10.50,
+      variacaoPreco: 1.00,
+      status: PlayerStatus.provavel,
     ),
   ];
 
