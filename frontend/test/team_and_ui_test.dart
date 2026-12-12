@@ -291,5 +291,13 @@ void main() {
     expect(catalog.errorMessage, isNull);
     expect(catalog.clubs, isNotEmpty);
     expect(catalog.players, isNotEmpty);
+    expect(
+      catalog.clubs.every((c) => (c.logoUrl ?? '').startsWith('https://')),
+      isTrue,
+    );
+    expect(
+      catalog.players.every((p) => p.photoUrl.startsWith('https://')),
+      isTrue,
+    );
   });
 }
