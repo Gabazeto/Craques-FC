@@ -107,6 +107,13 @@ export interface TheSportsDbPlayer {
   strStatus?: string | null;
 }
 
+export class ApiFootballRateLimitError extends Error {
+  constructor(message = 'API-Football HTTP 429: Rate limit exceeded') {
+    super(message);
+    this.name = 'ApiFootballRateLimitError';
+  }
+}
+
 /**
  * Cliente HTTP para coleta de clubes, elencos (últimos jogos, lineups, squads) e scouts ao vivo via API-Football v3.
  */
@@ -133,6 +140,12 @@ export class ApiFootballClient {
       },
     });
 
+    if (response.status === 429) {
+      throw new ApiFootballRateLimitError(
+        `API-Football HTTP 429 (Too Many Requests) em ${path}`,
+      );
+    }
+
     if (!response.ok) {
       throw new Error(
         `API-Football HTTP ${response.status}: ${response.statusText}`,
@@ -148,7 +161,15 @@ export class ApiFootballClient {
       !Array.isArray(json.errors) &&
       Object.keys(json.errors).length > 0
     ) {
-      throw new Error(`API-Football erro: ${JSON.stringify(json.errors)}`);
+      const errText = JSON.stringify(json.errors);
+      if (
+        errText.toLowerCase().includes('ratelimit') ||
+        errText.toLowerCase().includes('too many requests') ||
+        errText.toLowerCase().includes('minute')
+      ) {
+        throw new ApiFootballRateLimitError(`API-Football rate limit: ${errText}`);
+      }
+      throw new Error(`API-Football erro: ${errText}`);
     }
     return json.response;
   }
@@ -220,9 +241,9 @@ export class ApiFootballClient {
  */
 export async function fetchTheSportsDbClubPlayers(
   teamName: string,
-  apiKey = process.env.THESPORTSDB_API_KEY?.trim() || '123',
+  apiKey = process.env.THESPORTSDB_API_KEY?.trim() || '3',
 ): Promise<TheSportsDbPlayer[]> {
-  const keysToTry = apiKey === '3' ? ['3', '123'] : [apiKey, '123'];
+  const keysToTry = apiKey === '3' ? ['3', '123'] : [apiKey, '3', '123'];
   for (const k of new Set(keysToTry)) {
     try {
       const url = `https://www.thesportsdb.com/api/v1/json/${encodeURIComponent(k)}/searchplayers.php?t=${encodeURIComponent(teamName)}`;
@@ -230,7 +251,9 @@ export async function fetchTheSportsDbClubPlayers(
         headers: { Accept: 'application/json' },
       });
       if (!res.ok) continue;
-      const body = (await res.json()) as { player?: TheSportsDbPlayer[] | null };
+      const rawText = await res.text();
+      if (!rawText.trimStart().startsWith('{')) continue;
+      const body = JSON.parse(rawText) as { player?: TheSportsDbPlayer[] | null };
       if (Array.isArray(body.player) && body.player.length > 0) {
         return body.player;
       }
