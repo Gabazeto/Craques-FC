@@ -45,6 +45,7 @@ class SyncGauchaoResult {
     this.error,
     this.clubsCount = 0,
     this.playersCount = 0,
+    this.deactivatedCount = 0,
     this.apiSeasonUsed,
     this.samplePlayers = const [],
     this.syncedClubs = const [],
@@ -55,6 +56,7 @@ class SyncGauchaoResult {
   final String? error;
   final int clubsCount;
   final int playersCount;
+  final int deactivatedCount;
   final int? apiSeasonUsed;
   final List<SyncSamplePlayer> samplePlayers;
   final List<Club> syncedClubs;
@@ -136,12 +138,16 @@ class SupabaseBackendService {
         final playerRows = await client
             .from('players')
             .select('*, clubs(id, nome, sigla, logo_url, competition_id)')
+            .eq('ativo', true)
             .order('media_pontos', ascending: false);
 
         if (playerRows.isNotEmpty) {
           return CatalogPayload(
             clubs: clubRows.map(_mapClubRow).toList(),
-            players: playerRows.map(_mapPlayerRow).toList(),
+            players: playerRows
+                .map(_mapPlayerRow)
+                .where((p) => p.ativo && p.status != PlayerStatus.transferido)
+                .toList(),
           );
         }
       } catch (e) {
@@ -195,6 +201,8 @@ class SupabaseBackendService {
     int apiLeagueId = 477,
     int targetSeason = 2027,
     String competitionName = 'Gauchão 2027',
+    String syncMethod = 'recent_fixtures',
+    String provider = 'api_football',
   }) async {
     final endpoint = apiLeagueId == 477
         ? '$backendBaseUrl/api/sync-gauchao'
@@ -209,9 +217,11 @@ class SupabaseBackendService {
               'apiLeagueId': apiLeagueId,
               'targetSeason': targetSeason,
               'competitionName': competitionName,
+              'syncMethod': syncMethod,
+              'provider': provider,
             }),
           )
-          .timeout(const Duration(seconds: 25));
+          .timeout(const Duration(seconds: 45));
 
       final decoded = jsonDecode(response.body) as Map<String, dynamic>;
       final success = decoded['success'] == true;
@@ -240,6 +250,8 @@ class SupabaseBackendService {
         success: true,
         clubsCount: (decoded['clubsCount'] as num?)?.toInt() ?? 0,
         playersCount: (decoded['playersCount'] as num?)?.toInt() ?? 0,
+        deactivatedCount:
+            (decoded['deactivatedCount'] as num?)?.toInt() ?? 0,
         apiSeasonUsed: (decoded['apiSeasonUsed'] as num?)?.toInt(),
         samplePlayers: samples,
       );
@@ -395,6 +407,7 @@ class SupabaseBackendService {
     required String playerId,
     required PlayerStatus status,
     required bool emAlta,
+    bool? ativo,
   }) async {
     final client = _client;
     if (client == null || client.auth.currentUser == null) return;
@@ -403,7 +416,52 @@ class SupabaseBackendService {
       await client.from('players').update({
         'status': status.name,
         'em_alta': emAlta,
+        if (ativo != null) 'ativo': ativo,
+        'ultima_atualizacao': DateTime.now().toUtc().toIso8601String(),
       }).eq('id', playerId);
+    } catch (_) {}
+  }
+
+  Future<void> markPlayersInactive(List<String> playerIds) async {
+    final client = _client;
+    if (client == null ||
+        client.auth.currentUser == null ||
+        playerIds.isEmpty) {
+      return;
+    }
+
+    try {
+      await client.from('players').update({
+        'ativo': false,
+        'status': 'transferido',
+        'ultima_atualizacao': DateTime.now().toUtc().toIso8601String(),
+      }).inFilter('id', playerIds);
+    } catch (_) {}
+  }
+
+  Future<void> upsertManualPlayer(Player player) async {
+    final client = _client;
+    if (client == null || client.auth.currentUser == null) return;
+
+    try {
+      await client.from('players').upsert(
+        {
+          if (player.apiExternalId != null)
+            'api_external_id': player.apiExternalId,
+          'nome': player.nome,
+          'posicao': player.posicao.code,
+          'club_id': player.clubId,
+          'photo_url': player.photoUrl,
+          'preco': player.preco,
+          'media_pontos': player.mediaPontos,
+          'ultima_pontuacao': player.ultimaPontuacao,
+          'status': player.status.name,
+          'em_alta': player.emAlta,
+          'ativo': true,
+          'ultima_atualizacao': DateTime.now().toUtc().toIso8601String(),
+        },
+        onConflict: player.apiExternalId != null ? 'api_external_id' : 'id',
+      );
     } catch (_) {}
   }
 
@@ -522,6 +580,10 @@ class SupabaseBackendService {
       ultimaPontuacao: (row['ultima_pontuacao'] as num?)?.toDouble() ?? 0.0,
       variacaoPreco: (row['variacao_preco'] as num?)?.toDouble() ?? 0.0,
       emAlta: (row['em_alta'] as bool?) ?? false,
+      ativo: (row['ativo'] as bool?) ?? true,
+      ultimaAtualizacao: DateTime.tryParse(
+        (row['ultima_atualizacao'] ?? '').toString(),
+      ),
       status: PlayerStatus.values.firstWhere(
         (e) => e.name == statusRaw,
         orElse: () => PlayerStatus.provavel,
