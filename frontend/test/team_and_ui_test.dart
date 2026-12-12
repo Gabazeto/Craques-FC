@@ -87,6 +87,8 @@ class _FakeBackendService extends SupabaseBackendService {
     int apiLeagueId = 477,
     int targetSeason = 2027,
     String competitionName = 'Gauchão 2027',
+    String syncMethod = 'recent_fixtures',
+    String provider = 'api_football',
   }) async {
     return const SyncGauchaoResult(
       success: false,
@@ -283,6 +285,57 @@ void main() {
 
     await tester.ensureVisible(find.text('Falha na Sincronização'));
     expect(find.text('Falha na Sincronização'), findsOneWidget);
+
+    expect(find.text('Método de Busca de Elenco'), findsOneWidget);
+    await tester.ensureVisible(
+      find.text('Limpar Jogadores Desatualizados do Clube'),
+    );
+    expect(
+      find.text('Limpar Jogadores Desatualizados do Clube'),
+      findsOneWidget,
+    );
+    expect(find.text('Gerenciar Elenco do Clube'), findsOneWidget);
+  });
+
+  test('Player transferido or ativo=false is hidden from filteredPlayersProvider', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    const activePlayer = Player(
+      id: 'active_1',
+      nome: 'Ativo Real',
+      posicao: PlayerPosition.ata,
+      clubId: 'gre',
+      photoUrl: 'https://thumb.wikimedia.org/active.jpg',
+      preco: 10.0,
+      mediaPontos: 7.0,
+      ultimaPontuacao: 7.0,
+      variacaoPreco: 0.5,
+      status: PlayerStatus.provavel,
+      ativo: true,
+    );
+    const transferredPlayer = Player(
+      id: 'old_1',
+      nome: 'Ex Jogador Transferido',
+      posicao: PlayerPosition.ata,
+      clubId: 'gre',
+      photoUrl: 'https://thumb.wikimedia.org/old.jpg',
+      preco: 10.0,
+      mediaPontos: 9.0,
+      ultimaPontuacao: 9.0,
+      variacaoPreco: 0.0,
+      status: PlayerStatus.transferido,
+      ativo: false,
+    );
+
+    container.read(playersCatalogProvider.notifier).setDirectSyncedPlayers([
+      activePlayer,
+      transferredPlayer,
+    ]);
+
+    final visible = container.read(filteredPlayersProvider);
+    expect(visible.any((p) => p.id == 'active_1'), isTrue);
+    expect(visible.any((p) => p.id == 'old_1'), isFalse);
   });
 
   test('SupabaseBackendService fetchCatalog falls back cleanly to Gauchao 2027 catalog without error', () async {
