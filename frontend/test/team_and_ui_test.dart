@@ -284,4 +284,12 @@ void main() {
     await tester.ensureVisible(find.text('Falha na Sincronização'));
     expect(find.text('Falha na Sincronização'), findsOneWidget);
   });
+
+  test('SupabaseBackendService fetchCatalog falls back cleanly to Gauchao 2027 catalog without error', () async {
+    final service = SupabaseBackendService();
+    final catalog = await service.fetchCatalog();
+    expect(catalog.errorMessage, isNull);
+    expect(catalog.clubs, isNotEmpty);
+    expect(catalog.players, isNotEmpty);
+  });
 }
