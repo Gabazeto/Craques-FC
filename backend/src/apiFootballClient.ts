@@ -59,8 +59,56 @@ export interface ApiFootballFixture {
   };
 }
 
+export interface ApiFootballLineupPlayerEntry {
+  player: {
+    id: number;
+    name: string;
+    number: number | null;
+    pos: string | null;
+  };
+}
+
+export interface ApiFootballFixtureLineup {
+  team: {
+    id: number;
+    name: string;
+    logo?: string | null;
+  };
+  coach?: {
+    id: number | null;
+    name: string | null;
+    photo?: string | null;
+  };
+  startXI: ApiFootballLineupPlayerEntry[];
+  substitutes: ApiFootballLineupPlayerEntry[];
+}
+
+export interface ApiFootballPlayerSearchItem {
+  player: {
+    id: number;
+    name: string;
+    age: number | null;
+    photo: string | null;
+  };
+  statistics?: Array<{
+    team?: { id?: number; name?: string };
+    games?: { position?: string | null; number?: number | null };
+  }>;
+}
+
+export interface TheSportsDbPlayer {
+  idPlayer: string;
+  idAPIfootball?: string | null;
+  strPlayer: string;
+  strTeam?: string | null;
+  strPosition?: string | null;
+  strCutout?: string | null;
+  strThumb?: string | null;
+  strStatus?: string | null;
+}
+
 /**
- * Cliente HTTP para coleta de clubes, elencos (fotos reais) e scouts ao vivo via API-Football v3.
+ * Cliente HTTP para coleta de clubes, elencos (últimos jogos, lineups, squads) e scouts ao vivo via API-Football v3.
  */
 export class ApiFootballClient {
   private readonly config: ApiFootballConfig;
@@ -91,7 +139,17 @@ export class ApiFootballClient {
       );
     }
 
-    const json = (await response.json()) as { response: T; errors?: unknown };
+    const json = (await response.json()) as {
+      response: T;
+      errors?: Record<string, string> | unknown[];
+    };
+    if (
+      json.errors &&
+      !Array.isArray(json.errors) &&
+      Object.keys(json.errors).length > 0
+    ) {
+      throw new Error(`API-Football erro: ${JSON.stringify(json.errors)}`);
+    }
     return json.response;
   }
 
@@ -111,6 +169,24 @@ export class ApiFootballClient {
     });
   }
 
+  async getTeamRecentFixtures(
+    teamId: number,
+    last = 5,
+  ): Promise<ApiFootballFixture[]> {
+    return this.request<ApiFootballFixture[]>('/fixtures', {
+      team: teamId,
+      last,
+    });
+  }
+
+  async getFixtureLineups(
+    fixtureId: number,
+  ): Promise<ApiFootballFixtureLineup[]> {
+    return this.request<ApiFootballFixtureLineup[]>('/fixtures/lineups', {
+      fixture: fixtureId,
+    });
+  }
+
   async getLiveFixtures(): Promise<ApiFootballFixture[]> {
     return this.request<ApiFootballFixture[]>('/fixtures', {
       league: this.config.leagueId,
@@ -126,4 +202,41 @@ export class ApiFootballClient {
       fixture: fixtureId,
     });
   }
+
+  async searchPlayers(
+    query: string,
+    leagueId?: number,
+    season?: number,
+  ): Promise<ApiFootballPlayerSearchItem[]> {
+    const params: Record<string, string | number> = { search: query };
+    if (leagueId) params.league = leagueId;
+    if (season) params.season = season;
+    return this.request<ApiFootballPlayerSearchItem[]>('/players', params);
+  }
+}
+
+/**
+ * Busca elenco complementar gratuito na TheSportsDB (`searchplayers.php?t={nome_clube}`).
+ */
+export async function fetchTheSportsDbClubPlayers(
+  teamName: string,
+  apiKey = process.env.THESPORTSDB_API_KEY?.trim() || '123',
+): Promise<TheSportsDbPlayer[]> {
+  const keysToTry = apiKey === '3' ? ['3', '123'] : [apiKey, '123'];
+  for (const k of new Set(keysToTry)) {
+    try {
+      const url = `https://www.thesportsdb.com/api/v1/json/${encodeURIComponent(k)}/searchplayers.php?t=${encodeURIComponent(teamName)}`;
+      const res = await fetch(url, {
+        headers: { Accept: 'application/json' },
+      });
+      if (!res.ok) continue;
+      const body = (await res.json()) as { player?: TheSportsDbPlayer[] | null };
+      if (Array.isArray(body.player) && body.player.length > 0) {
+        return body.player;
+      }
+    } catch {
+      // Ignora erro pontual e tenta chave alternativa
+    }
+  }
+  return [];
 }

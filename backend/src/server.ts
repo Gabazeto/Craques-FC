@@ -2,7 +2,11 @@ import 'dotenv/config';
 import http from 'node:http';
 import { Readable } from 'node:stream';
 import { createSupabaseServiceClient } from './supabaseClient.js';
-import { syncCompetitionSquads } from './syncPlayers.js';
+import {
+  syncCompetitionSquads,
+  type DataProvider,
+  type SyncMethod,
+} from './syncPlayers.js';
 
 const PORT = Number(process.env.PORT ?? 3000);
 
@@ -93,10 +97,21 @@ const server = http.createServer(async (req, res) => {
             ? 'Gauchão 2027'
             : undefined;
 
+      const syncMethod =
+        typeof body.syncMethod === 'string'
+          ? (body.syncMethod as SyncMethod)
+          : 'recent_fixtures';
+      const provider =
+        typeof body.provider === 'string'
+          ? (body.provider as DataProvider)
+          : 'api_football';
+
       const summary = await syncCompetitionSquads({
         apiLeagueId,
         targetSeason,
         competitionName,
+        syncMethod,
+        provider,
       });
 
       res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -128,6 +143,7 @@ const server = http.createServer(async (req, res) => {
       const { data: players, error: playersErr } = await supabase
         .from('players')
         .select('*, clubs(id, nome, sigla, logo_url, competition_id)')
+        .eq('ativo', true)
         .order('media_pontos', { ascending: false });
       if (playersErr) throw new Error(playersErr.message);
 
