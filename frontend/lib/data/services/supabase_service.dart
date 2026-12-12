@@ -158,45 +158,36 @@ class SupabaseBackendService {
     final isLocalHost = host.isEmpty || host == 'localhost' || host == '127.0.0.1';
     if (!isLocalHost) {
       return const CatalogPayload(
-        clubs: [],
-        players: [],
-        errorMessage:
-            'Configure SUPABASE_URL e SUPABASE_ANON_KEY nos Secrets do GitHub ou sincronize os elencos no Painel do Editor.',
+        clubs: AppDefaults.clubs,
+        players: AppDefaults.players,
       );
     }
 
     try {
       final response = await http
           .get(Uri.parse('$backendBaseUrl/api/players'))
-          .timeout(const Duration(seconds: 6));
+          .timeout(const Duration(seconds: 3));
 
-      if (response.statusCode != 200) {
-        return CatalogPayload(
-          clubs: const [],
-          players: const [],
-          errorMessage:
-              'Backend respondeu HTTP ${response.statusCode} em /api/players.',
-        );
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+        final clubList = (decoded['clubs'] as List<dynamic>? ?? const [])
+            .cast<Map<String, dynamic>>();
+        final playerList = (decoded['players'] as List<dynamic>? ?? const [])
+            .cast<Map<String, dynamic>>();
+
+        if (playerList.isNotEmpty) {
+          return CatalogPayload(
+            clubs: clubList.map(_mapClubRow).toList(),
+            players: playerList.map(_mapPlayerRow).toList(),
+          );
+        }
       }
+    } catch (_) {}
 
-      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-      final clubList =
-          (decoded['clubs'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>();
-      final playerList =
-          (decoded['players'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>();
-
-      return CatalogPayload(
-        clubs: clubList.map(_mapClubRow).toList(),
-        players: playerList.map(_mapPlayerRow).toList(),
-      );
-    } catch (e) {
-      return CatalogPayload(
-        clubs: const [],
-        players: const [],
-        errorMessage:
-            'Não foi possível conectar em $backendBaseUrl/api/players ($e).',
-      );
-    }
+    return const CatalogPayload(
+      clubs: AppDefaults.clubs,
+      players: AppDefaults.players,
+    );
   }
 
   /// Chama `POST /api/sync-gauchao` (ou `/api/sync`) e retorna resultado detalhado.
