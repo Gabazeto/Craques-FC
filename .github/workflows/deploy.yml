@@ -1,0 +1,83 @@
+name: Deploy CraqueFC Web to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run static analysis and tests
+        run: |
+          flutter analyze
+          flutter test
+
+      - name: Build Flutter Web (PWA)
+        shell: bash
+        run: |
+          REPO_NAME="${{ github.event.repository.name }}"
+          OWNER="${{ github.repository_owner }}"
+          if [[ "$REPO_NAME" == *.github.io ]]; then
+            BASE_HREF="/"
+            PUBLIC_URL="https://${REPO_NAME}/"
+          else
+            BASE_HREF="/${REPO_NAME}/"
+            PUBLIC_URL="https://${OWNER}.github.io/${REPO_NAME}/"
+          fi
+
+          flutter build web --release \
+            --base-href "$BASE_HREF" \
+            --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
+            --dart-define=SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}" \
+            --dart-define=PHOTO_PROXY_BASE_URL="${{ secrets.PHOTO_PROXY_BASE_URL }}" \
+            --dart-define=EDITOR_ACCESS_PIN="${{ secrets.EDITOR_ACCESS_PIN }}" \
+            --dart-define=PUBLIC_SITE_URL="$PUBLIC_URL"
+
+          cp build/web/index.html build/web/404.html
+          touch build/web/.nojekyll
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

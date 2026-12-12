@@ -1,0 +1,43 @@
+name: Sync CraqueFC Players & Photos
+
+on:
+  workflow_dispatch:
+    inputs:
+      league_id:
+        description: "ID do campeonato na API-Football (ex: 477 Gauchão, 71 Brasileirão)"
+        required: true
+        default: "477"
+      season:
+        description: "Temporada alvo (ex: 2027 com fallback automático para 2026)"
+        required: true
+        default: "2027"
+  schedule:
+    # Executa diariamente às 09:00 UTC (06:00 BRT)
+    - cron: "0 9 * * *"
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install backend dependencies
+        run: npm install
+
+      - name: Sync clubs, squads and real photos to Supabase
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          LEAGUE_ID: ${{ inputs.league_id || '477' }}
+          SEASON: ${{ inputs.season || '2027' }}
+        run: npx tsx src/syncPlayers.ts "$LEAGUE_ID" "$SEASON"
