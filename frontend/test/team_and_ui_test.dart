@@ -2,6 +2,7 @@ import 'package:craquefc/data/mock/app_defaults.dart';
 import 'package:craquefc/data/models/club.dart';
 import 'package:craquefc/data/models/formation.dart';
 import 'package:craquefc/data/models/player.dart';
+import 'package:craquefc/data/services/api_football_sync_service.dart';
 import 'package:craquefc/data/services/supabase_service.dart';
 import 'package:craquefc/main.dart';
 import 'package:craquefc/providers/market_provider.dart';
@@ -352,5 +353,14 @@ void main() {
       catalog.players.every((p) => p.photoUrl.startsWith('https://')),
       isTrue,
     );
+  });
+
+  test('Official club registry guarantees all 12 Gauchao 2027 and 20 Serie A clubs', () {
+    expect(ApiFootballSyncService.gauchao2027Clubs.length, 12);
+    expect(
+      ApiFootballSyncService.gauchao2027Clubs.map((c) => c.apiFootballId).toList(),
+      [130, 119, 152, 1205, 1216, 143, 10018, 1213, 19788, 7848, 1209, 1214],
+    );
+    expect(ApiFootballSyncService.brasileiraoSerieAClubs.length, 20);
   });
 }
