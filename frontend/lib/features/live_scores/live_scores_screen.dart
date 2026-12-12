@@ -294,17 +294,26 @@ class _LivePlayerCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 2),
-                      Text(
-                        stats == null
-                            ? '${club.sigla} • ${player.posicao.code} • Aguardando partida'
-                            : '${club.sigla} • ${stats!.matchLabel} (${stats!.matchMinute})',
-                        style: TextStyle(
-                          color: (stats?.isLive ?? false)
-                              ? AppColors.pitchGreenDark
-                              : AppColors.textSecondary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      Row(
+                        children: [
+                          ClubCrestBadge(club: club, size: 16),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              stats == null
+                                  ? '${club.sigla} • ${player.posicao.code} • Aguardando partida'
+                                  : '${club.sigla} • ${stats!.matchLabel} (${stats!.matchMinute})',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: (stats?.isLive ?? false)
+                                    ? AppColors.pitchGreenDark
+                                    : AppColors.textSecondary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
