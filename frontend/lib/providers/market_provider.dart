@@ -92,6 +92,7 @@ class CompetitionsNotifier extends StateNotifier<List<Competition>> {
           nextTimes[club.id] = now;
         }
         _ref.read(clubSyncTimestampsProvider.notifier).state = nextTimes;
+        _ref.read(marketFilterProvider.notifier).setClub(null);
         await _load();
       }
       return res;
@@ -107,6 +108,7 @@ class CompetitionsNotifier extends StateNotifier<List<Competition>> {
     if (res.success) {
       await _load();
       await _ref.read(playersCatalogProvider.notifier).reload();
+      _ref.read(marketFilterProvider.notifier).setClub(null);
     }
     return res;
   }
