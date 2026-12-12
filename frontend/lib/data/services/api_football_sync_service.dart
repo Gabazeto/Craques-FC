@@ -43,6 +43,7 @@ class OfficialClubSpec {
     required this.localId,
     required this.apiFootballId,
     required this.theSportsDbName,
+    this.theSportsDbTeamId = '',
     required this.nome,
     required this.sigla,
     required this.logoUrl,
@@ -53,6 +54,7 @@ class OfficialClubSpec {
   final String localId;
   final int apiFootballId;
   final String theSportsDbName;
+  final String theSportsDbTeamId;
   final String nome;
   final String sigla;
   final String logoUrl;
@@ -85,17 +87,17 @@ class ApiFootballSyncService {
 
   /// Lista oficial garantida dos 12 clubes do Gauchão 2027.
   static const List<OfficialClubSpec> gauchao2027Clubs = [
-    OfficialClubSpec(localId: 'gre', apiFootballId: 130, theSportsDbName: 'Gremio', nome: 'Grêmio', sigla: 'GRE', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Gremio_logo.svg/langpt-330px-Gremio_logo.svg.png', corPrimaria: Color(0xFF1D4ED8), corSecundaria: Colors.white),
-    OfficialClubSpec(localId: 'int', apiFootballId: 119, theSportsDbName: 'Internacional', nome: 'Internacional', sigla: 'INT', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Sport_Club_Internacional_logo.svg/langpt-330px-Sport_Club_Internacional_logo.svg.png', corPrimaria: Color(0xFFDC2626), corSecundaria: Colors.white),
-    OfficialClubSpec(localId: 'juv', apiFootballId: 152, theSportsDbName: 'Juventude', nome: 'Juventude', sigla: 'JUV', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Esporte_Clube_Juventude_logo.svg/langpt-330px-Esporte_Clube_Juventude_logo.svg.png', corPrimaria: Color(0xFF16A34A), corSecundaria: Colors.white),
-    OfficialClubSpec(localId: 'cax', apiFootballId: 1205, theSportsDbName: 'Caxias', nome: 'Caxias', sigla: 'CAX', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Escudo_Oficial_da_Sociedade_Esportiva_e_Recreativa_Caxias_do_Sul.svg/langpt-330px-Escudo_Oficial_da_Sociedade_Esportiva_e_Recreativa_Caxias_do_Sul.svg.png', corPrimaria: Color(0xFF991B1B), corSecundaria: Color(0xFF1D4ED8)),
-    OfficialClubSpec(localId: 'ypi', apiFootballId: 1216, theSportsDbName: 'Ypiranga RS', nome: 'Ypiranga-RS', sigla: 'YPI', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Ypiranga_Futebol_Clube.png/330px-Ypiranga_Futebol_Clube.png', corPrimaria: Color(0xFFCA8A04), corSecundaria: Color(0xFF16A34A)),
-    OfficialClubSpec(localId: 'bra', apiFootballId: 143, theSportsDbName: 'Brasil de Pelotas', nome: 'Brasil de Pelotas', sigla: 'BRA', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Gr%C3%AAmio_Esportivo_Brasil_%28Pelotas%2C_Rio_Grande_do_Sul%29_logo_%281_silver_star%29.svg/langpt-330px-Gr%C3%AAmio_Esportivo_Brasil_%28Pelotas%2C_Rio_Grande_do_Sul%29_logo_%281_silver_star%29.svg.png', corPrimaria: Color(0xFFDC2626), corSecundaria: Color(0xFF0F172A)),
+    OfficialClubSpec(localId: 'gre', apiFootballId: 130, theSportsDbName: 'Gremio', theSportsDbTeamId: '134288', nome: 'Grêmio', sigla: 'GRE', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Gremio_logo.svg/langpt-330px-Gremio_logo.svg.png', corPrimaria: Color(0xFF1D4ED8), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'int', apiFootballId: 119, theSportsDbName: 'Internacional', theSportsDbTeamId: '134281', nome: 'Internacional', sigla: 'INT', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Sport_Club_Internacional_logo.svg/langpt-330px-Sport_Club_Internacional_logo.svg.png', corPrimaria: Color(0xFFDC2626), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'juv', apiFootballId: 152, theSportsDbName: 'Juventude', theSportsDbTeamId: '135887', nome: 'Juventude', sigla: 'JUV', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Esporte_Clube_Juventude_logo.svg/langpt-330px-Esporte_Clube_Juventude_logo.svg.png', corPrimaria: Color(0xFF16A34A), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'cax', apiFootballId: 1205, theSportsDbName: 'Caxias', theSportsDbTeamId: '142265', nome: 'Caxias', sigla: 'CAX', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Escudo_Oficial_da_Sociedade_Esportiva_e_Recreativa_Caxias_do_Sul.svg/langpt-330px-Escudo_Oficial_da_Sociedade_Esportiva_e_Recreativa_Caxias_do_Sul.svg.png', corPrimaria: Color(0xFF991B1B), corSecundaria: Color(0xFF1D4ED8)),
+    OfficialClubSpec(localId: 'ypi', apiFootballId: 1216, theSportsDbName: 'Ypiranga RS', theSportsDbTeamId: '138057', nome: 'Ypiranga-RS', sigla: 'YPI', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Ypiranga_Futebol_Clube.png/330px-Ypiranga_Futebol_Clube.png', corPrimaria: Color(0xFFCA8A04), corSecundaria: Color(0xFF16A34A)),
+    OfficialClubSpec(localId: 'bra', apiFootballId: 143, theSportsDbName: 'Brasil de Pelotas', theSportsDbTeamId: '135663', nome: 'Brasil de Pelotas', sigla: 'BRA', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Gr%C3%AAmio_Esportivo_Brasil_%28Pelotas%2C_Rio_Grande_do_Sul%29_logo_%281_silver_star%29.svg/langpt-330px-Gr%C3%AAmio_Esportivo_Brasil_%28Pelotas%2C_Rio_Grande_do_Sul%29_logo_%281_silver_star%29.svg.png', corPrimaria: Color(0xFFDC2626), corSecundaria: Color(0xFF0F172A)),
     OfficialClubSpec(localId: 'gua', apiFootballId: 10018, theSportsDbName: 'Guarany de Bage', nome: 'Guarany de Bagé', sigla: 'GUA', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Guarany_Futebol_Clube.svg/langpt-330px-Guarany_Futebol_Clube.svg.png', corPrimaria: Color(0xFFB91C1C), corSecundaria: Colors.white),
-    OfficialClubSpec(localId: 'sjo', apiFootballId: 1213, theSportsDbName: 'Sao Jose RS', nome: 'São José-RS', sigla: 'SJO', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Esporte_Clube_S%C3%A3o_Jos%C3%A9_logo.png/330px-Esporte_Clube_S%C3%A3o_Jos%C3%A9_logo.png', corPrimaria: Color(0xFF1E40AF), corSecundaria: Colors.white),
-    OfficialClubSpec(localId: 'mon', apiFootballId: 19788, theSportsDbName: 'Monsoon', nome: 'Monsoon FC', sigla: 'MON', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/Monsoon_Futebol_Clube_logo.png/330px-Monsoon_Futebol_Clube_logo.png', corPrimaria: Color(0xFF0284C7), corSecundaria: Colors.white),
-    OfficialClubSpec(localId: 'pfu', apiFootballId: 7848, theSportsDbName: 'Passo Fundo', nome: 'Passo Fundo', sigla: 'PFU', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Esporte_Clube_Passo_Fundo_logo.svg/langpt-330px-Esporte_Clube_Passo_Fundo_logo.svg.png', corPrimaria: Color(0xFF15803D), corSecundaria: Colors.white),
-    OfficialClubSpec(localId: 'nha', apiFootballId: 1209, theSportsDbName: 'Novo Hamburgo', nome: 'Novo Hamburgo', sigla: 'NHA', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Esporte_Clube_Novo_Hamburgo.svg/langpt-330px-Esporte_Clube_Novo_Hamburgo.svg.png', corPrimaria: Color(0xFF2563EB), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'sjo', apiFootballId: 1213, theSportsDbName: 'Sao Jose RS', theSportsDbTeamId: '138058', nome: 'São José-RS', sigla: 'SJO', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Esporte_Clube_S%C3%A3o_Jos%C3%A9_logo.png/330px-Esporte_Clube_S%C3%A3o_Jos%C3%A9_logo.png', corPrimaria: Color(0xFF1E40AF), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'mon', apiFootballId: 19788, theSportsDbName: 'Monsoon', theSportsDbTeamId: '152626', nome: 'Monsoon FC', sigla: 'MON', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/Monsoon_Futebol_Clube_logo.png/330px-Monsoon_Futebol_Clube_logo.png', corPrimaria: Color(0xFF0284C7), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'pfu', apiFootballId: 7848, theSportsDbName: 'Passo Fundo', theSportsDbTeamId: '158027', nome: 'Passo Fundo', sigla: 'PFU', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Esporte_Clube_Passo_Fundo_logo.svg/langpt-330px-Esporte_Clube_Passo_Fundo_logo.svg.png', corPrimaria: Color(0xFF15803D), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'nha', apiFootballId: 1209, theSportsDbName: 'Novo Hamburgo', theSportsDbTeamId: '147317', nome: 'Novo Hamburgo', sigla: 'NHA', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Esporte_Clube_Novo_Hamburgo.svg/langpt-330px-Esporte_Clube_Novo_Hamburgo.svg.png', corPrimaria: Color(0xFF2563EB), corSecundaria: Colors.white),
     OfficialClubSpec(localId: 'slu', apiFootballId: 1214, theSportsDbName: 'Sao Luiz', nome: 'São Luiz', sigla: 'SLU', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/S%C3%83O-LUIZ.png/330px-S%C3%83O-LUIZ.png', corPrimaria: Color(0xFFDC2626), corSecundaria: Colors.white),
   ];
 
@@ -367,8 +369,10 @@ class ApiFootballSyncService {
         // Passo A: TheSportsDB (elenco atualizado + fotos recortadas strCutout/strThumb)
         if (syncMethod != RosterSyncMethod.seasonSquads ||
             provider == DataProviderType.theSportsDb) {
-          final tsdbPlayers =
-              await _fetchTheSportsDbPlayers(spec.theSportsDbName);
+          final tsdbPlayers = await _fetchTheSportsDbPlayers(
+            spec.theSportsDbName,
+            teamId: spec.theSportsDbTeamId,
+          );
           for (final sp in tsdbPlayers) {
             final name = (sp['strPlayer'] ?? '').toString().trim();
             if (name.isEmpty) continue;
@@ -542,10 +546,12 @@ class ApiFootballSyncService {
           'Processando ${i + 1}/${officialClubs.length}: ${spec.nome} — ${merged.length} jogadores com fotos importados!',
         );
 
-        if (i < officialClubs.length - 1 &&
-            provider == DataProviderType.apiFootball &&
-            cleanKey.isNotEmpty) {
-          await Future<void>.delayed(_antiBlockDelay);
+        if (i < officialClubs.length - 1) {
+          if (provider == DataProviderType.apiFootball && cleanKey.isNotEmpty) {
+            await Future<void>.delayed(_antiBlockDelay);
+          } else {
+            await Future<void>.delayed(const Duration(milliseconds: 1200));
+          }
         }
       }
 
@@ -736,10 +742,28 @@ class ApiFootballSyncService {
   }
 
   Future<List<Map<String, dynamic>>> _fetchTheSportsDbPlayers(
-    String teamName,
-  ) async {
-    for (final key in const ['3', '123']) {
+    String teamName, {
+    String teamId = '',
+  }) async {
+    for (final key in const ['123', '3']) {
       try {
+        if (teamId.isNotEmpty) {
+          final lookupRes = await http.get(
+            Uri.parse(
+              'https://www.thesportsdb.com/api/v1/json/$key/lookup_all_players.php?id=$teamId',
+            ),
+          );
+          if (lookupRes.statusCode == 200 &&
+              lookupRes.body.trimLeft().startsWith('{')) {
+            final lookupBody =
+                jsonDecode(lookupRes.body) as Map<String, dynamic>;
+            final list = lookupBody['player'] as List<dynamic>?;
+            if (list != null && list.isNotEmpty) {
+              return list.cast<Map<String, dynamic>>();
+            }
+          }
+        }
+
         final res = await http.get(
           Uri.parse(
             'https://www.thesportsdb.com/api/v1/json/$key/searchplayers.php?t=${Uri.encodeComponent(teamName)}',
