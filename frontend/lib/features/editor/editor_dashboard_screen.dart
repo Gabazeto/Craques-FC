@@ -40,10 +40,11 @@ class _EditorDashboardScreenState extends ConsumerState<EditorDashboardScreen> {
   String _playerQuery = '';
   bool _isSyncing = false;
   bool _obscureApiKey = true;
-  RosterSyncMethod _syncMethod = RosterSyncMethod.recentFixtures;
+  RosterSyncMethod _syncMethod = RosterSyncMethod.combinedTheSportsDb;
   DataProviderType _provider = DataProviderType.apiFootball;
   double _syncProgress = 0.0;
   String _syncStatusText = '';
+  final List<String> _syncLogs = [];
   SyncGauchaoResult? _syncResult;
   String? _auditClubId;
 
@@ -404,10 +405,12 @@ class _EditorDashboardScreenState extends ConsumerState<EditorDashboardScreen> {
     setState(() {
       _isSyncing = true;
       _syncProgress = 0.08;
+      _syncLogs.clear();
       _syncStatusText = (directKey.isNotEmpty ||
               _provider != DataProviderType.apiFootball)
-          ? 'Iniciando sincronização em cascata (${_syncMethod.label})...'
+          ? 'Iniciando sincronização híbrida (${_syncMethod.label})...'
           : 'Conectando ao servidor de sincronização...';
+      _syncLogs.add(_syncStatusText);
       _syncResult = null;
     });
 
@@ -425,6 +428,9 @@ class _EditorDashboardScreenState extends ConsumerState<EditorDashboardScreen> {
             setState(() {
               _syncProgress = progress.clamp(0.0, 1.0);
               _syncStatusText = statusText;
+              if (_syncLogs.isEmpty || _syncLogs.last != statusText) {
+                _syncLogs.add(statusText);
+              }
             });
           },
         );
@@ -434,8 +440,13 @@ class _EditorDashboardScreenState extends ConsumerState<EditorDashboardScreen> {
       _isSyncing = false;
       _syncProgress = result.success ? 1.0 : 0.0;
       _syncStatusText = result.success
-          ? '${result.playersCount} jogadores com fotos importados!'
+          ? '${result.clubsCount} clubes e ${result.playersCount} jogadores com fotos importados!'
           : 'Falha ao sincronizar.';
+      if (result.success) {
+        _syncLogs.add(_syncStatusText);
+      } else if (result.error != null) {
+        _syncLogs.add('Erro: ${result.error}');
+      }
       _syncResult = result;
     });
 
@@ -1099,6 +1110,15 @@ class _EditorDashboardScreenState extends ConsumerState<EditorDashboardScreen> {
                             ),
                           ),
                         ],
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Fila anti-bloqueio: TheSportsDB + 1 req/clube API-Football (pausa 6.5s e retry automático de 60s em erro 429).',
+                          style: TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                         const SizedBox(height: 12),
                         SizedBox(
                           width: double.infinity,
@@ -1126,6 +1146,63 @@ class _EditorDashboardScreenState extends ConsumerState<EditorDashboardScreen> {
                             ),
                           ),
                         ),
+                        if (_isSyncing || _syncLogs.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(999),
+                            child: LinearProgressIndicator(
+                              minHeight: 8,
+                              value: _isSyncing
+                                  ? (_syncProgress > 0 ? _syncProgress : null)
+                                  : _syncProgress,
+                              backgroundColor: AppColors.surfaceSubtle,
+                              color: (_syncResult != null &&
+                                      !_syncResult!.success)
+                                  ? AppColors.alertRed
+                                  : AppColors.pitchGreen,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            _syncStatusText,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Container(
+                            width: double.infinity,
+                            constraints: const BoxConstraints(maxHeight: 130),
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceSubtle,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: AppColors.borderSoft),
+                            ),
+                            child: SingleChildScrollView(
+                              reverse: true,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  for (final line in _syncLogs)
+                                    Padding(
+                                      padding: const EdgeInsets.only(bottom: 3),
+                                      child: Text(
+                                        line,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: AppColors.textSecondary,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                         if (_syncResult != null) ...[
                           const SizedBox(height: 12),
                           if (!_syncResult!.success)
