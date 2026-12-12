@@ -26,8 +26,14 @@ DO $$ BEGIN
     'duvida',
     'suspenso',
     'machucado',
-    'nulo'
+    'nulo',
+    'transferido'
   );
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+DO $$ BEGIN
+  ALTER TYPE player_status_enum ADD VALUE IF NOT EXISTS 'transferido';
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
@@ -106,7 +112,7 @@ CREATE TABLE IF NOT EXISTS public.clubs (
   cor_secundaria VARCHAR(7) NOT NULL DEFAULT '#FFFFFF' CHECK (cor_secundaria ~ '^#[0-9A-Fa-f]{6}$')
 );
 
--- Jogadores e Técnicos (com foto real vinda da API-Football)
+-- Jogadores e Técnicos (com foto real vinda da API-Football / TheSportsDB)
 CREATE TABLE IF NOT EXISTS public.players (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   api_external_id INTEGER UNIQUE,
@@ -118,8 +124,16 @@ CREATE TABLE IF NOT EXISTS public.players (
   media_pontos NUMERIC(6, 2) NOT NULL DEFAULT 0.00,
   ultima_pontuacao NUMERIC(6, 2) NOT NULL DEFAULT 0.00,
   status player_status_enum NOT NULL DEFAULT 'provavel',
-  em_alta BOOLEAN NOT NULL DEFAULT FALSE
+  em_alta BOOLEAN NOT NULL DEFAULT FALSE,
+  ativo BOOLEAN NOT NULL DEFAULT TRUE,
+  ultima_atualizacao TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.players
+  ADD COLUMN IF NOT EXISTS ativo BOOLEAN NOT NULL DEFAULT TRUE;
+
+ALTER TABLE public.players
+  ADD COLUMN IF NOT EXISTS ultima_atualizacao TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
 -- Rodadas do Campeonato
 CREATE TABLE IF NOT EXISTS public.rounds (
