@@ -200,9 +200,17 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                   for (final club in clubs)
                     DropdownMenuItem<String?>(
                       value: club.id,
-                      child: Text(
-                        '${club.sigla} • ${club.nome}',
-                        overflow: TextOverflow.ellipsis,
+                      child: Row(
+                        children: [
+                          ClubCrestBadge(club: club, size: 18),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              '${club.sigla} • ${club.nome}',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                 ],
@@ -453,27 +461,9 @@ class _MarketPlayerCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 Positioned(
-                  right: -4,
-                  bottom: -4,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 1,
-                    ),
-                    decoration: BoxDecoration(
-                      color: club.corPrimaria,
-                      borderRadius: BorderRadius.circular(5),
-                      border: Border.all(color: Colors.white, width: 1.2),
-                    ),
-                    child: Text(
-                      club.sigla,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 8,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ),
+                  right: -5,
+                  bottom: -5,
+                  child: ClubCrestBadge(club: club, size: 22),
                 ),
               ],
             ),
