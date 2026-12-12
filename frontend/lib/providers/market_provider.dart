@@ -50,15 +50,27 @@ class CompetitionsNotifier extends StateNotifier<List<Competition>> {
     int targetSeason = 2027,
     String competitionName = 'Gauchão 2027',
     String? directApiKey,
+    RosterSyncMethod syncMethod = RosterSyncMethod.recentFixtures,
+    DataProviderType provider = DataProviderType.apiFootball,
+    String sportmonksKey = '',
+    String footballDataKey = '',
     void Function(double progress, String statusText)? onProgress,
   }) async {
     final cleanKey = directApiKey?.trim() ?? '';
-    if (cleanKey.isNotEmpty) {
+    final useDirect =
+        cleanKey.isNotEmpty || provider != DataProviderType.apiFootball;
+    if (useDirect) {
       final res = await _ref.read(apiFootballSyncServiceProvider).syncDirectly(
             apiKey: cleanKey,
             apiLeagueId: apiLeagueId,
             targetSeason: targetSeason,
             competitionName: competitionName,
+            syncMethod: syncMethod,
+            provider: provider,
+            sportmonksKey: sportmonksKey,
+            footballDataKey: footballDataKey,
+            existingClubs: _ref.read(clubsCatalogProvider),
+            existingPlayers: _ref.read(playersCatalogProvider).players,
             onProgress: onProgress,
           );
       if (res.success) {
@@ -72,6 +84,14 @@ class CompetitionsNotifier extends StateNotifier<List<Competition>> {
         } else {
           await _ref.read(playersCatalogProvider.notifier).reload();
         }
+        final nextTimes = Map<String, DateTime>.from(
+          _ref.read(clubSyncTimestampsProvider),
+        );
+        final now = DateTime.now();
+        for (final club in res.syncedClubs) {
+          nextTimes[club.id] = now;
+        }
+        _ref.read(clubSyncTimestampsProvider.notifier).state = nextTimes;
         await _load();
       }
       return res;
@@ -81,6 +101,8 @@ class CompetitionsNotifier extends StateNotifier<List<Competition>> {
       apiLeagueId: apiLeagueId,
       targetSeason: targetSeason,
       competitionName: competitionName,
+      syncMethod: syncMethod.apiValue,
+      provider: provider.apiValue,
     );
     if (res.success) {
       await _load();
@@ -89,6 +111,10 @@ class CompetitionsNotifier extends StateNotifier<List<Competition>> {
     return res;
   }
 }
+
+final clubSyncTimestampsProvider = StateProvider<Map<String, DateTime>>(
+  (ref) => const {},
+);
 
 final competitionsProvider =
     StateNotifierProvider<CompetitionsNotifier, List<Competition>>(
@@ -252,10 +278,16 @@ class PlayersCatalogNotifier extends StateNotifier<PlayersCatalogState> {
     bool? emAlta,
   }) async {
     Player? updatedPlayer;
+    final nextAtivo = status == null ? null : status != PlayerStatus.transferido;
     final nextPlayers = [
       for (final p in state.players)
         if (p.id == playerId)
-          updatedPlayer = p.copyWith(status: status, emAlta: emAlta)
+          updatedPlayer = p.copyWith(
+            status: status,
+            emAlta: emAlta,
+            ativo: nextAtivo,
+            ultimaAtualizacao: DateTime.now(),
+          )
         else
           p,
     ];
@@ -267,8 +299,85 @@ class PlayersCatalogNotifier extends StateNotifier<PlayersCatalogState> {
         playerId: playerId,
         status: updatedPlayer.status,
         emAlta: updatedPlayer.emAlta,
+        ativo: updatedPlayer.ativo,
       );
     }
+  }
+
+  /// Marca jogadores antigos/inativos/duvidosos ou não relacionados como `ativo = false` / `transferido`.
+  Future<int> cleanOutdatedPlayersForClub(String clubId) async {
+    final outdatedIds = <String>[];
+    final nextPlayers = <Player>[];
+    final now = DateTime.now();
+
+    for (final p in state.players) {
+      if (p.clubId == clubId &&
+          (!p.ativo ||
+              p.status == PlayerStatus.transferido ||
+              p.status == PlayerStatus.machucado)) {
+        outdatedIds.add(p.id);
+        nextPlayers.add(
+          p.copyWith(
+            ativo: false,
+            status: PlayerStatus.transferido,
+            ultimaAtualizacao: now,
+          ),
+        );
+      } else {
+        nextPlayers.add(p);
+      }
+    }
+
+    state = state.copyWith(players: nextPlayers);
+    if (outdatedIds.isNotEmpty) {
+      await _service.markPlayersInactive(outdatedIds);
+    }
+    final nextTimes = Map<String, DateTime>.from(
+      _ref.read(clubSyncTimestampsProvider),
+    )..[clubId] = now;
+    _ref.read(clubSyncTimestampsProvider.notifier).state = nextTimes;
+    await _ref.read(apiFootballSyncServiceProvider).saveClubSyncTimestamps(nextTimes);
+    return outdatedIds.length;
+  }
+
+  Future<void> removePlayerFromClub(String playerId) async {
+    final now = DateTime.now();
+    state = state.copyWith(
+      players: [
+        for (final p in state.players)
+          if (p.id == playerId)
+            p.copyWith(
+              ativo: false,
+              status: PlayerStatus.transferido,
+              ultimaAtualizacao: now,
+            )
+          else
+            p,
+      ],
+    );
+    await _service.markPlayersInactive([playerId]);
+  }
+
+  Future<void> addOrActivatePlayerInClub(Player player) async {
+    final activePlayer = player.copyWith(
+      ativo: true,
+      status: PlayerStatus.provavel,
+      ultimaAtualizacao: DateTime.now(),
+    );
+    final idx = state.players.indexWhere(
+      (p) =>
+          p.id == activePlayer.id ||
+          (activePlayer.apiExternalId != null &&
+              p.apiExternalId == activePlayer.apiExternalId),
+    );
+    final next = List<Player>.from(state.players);
+    if (idx >= 0) {
+      next[idx] = activePlayer;
+    } else {
+      next.insert(0, activePlayer);
+    }
+    state = state.copyWith(players: next);
+    await _service.upsertManualPlayer(activePlayer);
   }
 }
 
@@ -344,6 +453,7 @@ final filteredPlayersProvider = Provider<List<Player>>((ref) {
   final query = filter.searchQuery.trim().toLowerCase();
 
   final filtered = catalogState.players.where((p) {
+    if (!p.ativo || p.status == PlayerStatus.transferido) return false;
     if (compClubIds.isNotEmpty && !compClubIds.contains(p.clubId)) {
       return false;
     }
