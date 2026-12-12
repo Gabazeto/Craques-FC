@@ -8,6 +8,7 @@ import '../../core/widgets/player_status_badge.dart';
 import '../../data/models/club.dart';
 import '../../data/models/player.dart';
 import '../../data/models/sponsor.dart';
+import '../../data/services/api_football_sync_service.dart';
 import '../../data/services/supabase_service.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/market_provider.dart';
@@ -30,14 +31,21 @@ class _EditorDashboardScreenState extends ConsumerState<EditorDashboardScreen> {
   final TextEditingController _compNameController =
       TextEditingController(text: 'Gauchão 2027');
   final TextEditingController _apiKeyController = TextEditingController();
+  final TextEditingController _sportmonksKeyController =
+      TextEditingController();
+  final TextEditingController _footballDataKeyController =
+      TextEditingController();
   final TextEditingController _publicUrlController = TextEditingController();
 
   String _playerQuery = '';
   bool _isSyncing = false;
   bool _obscureApiKey = true;
+  RosterSyncMethod _syncMethod = RosterSyncMethod.recentFixtures;
+  DataProviderType _provider = DataProviderType.apiFootball;
   double _syncProgress = 0.0;
   String _syncStatusText = '';
   SyncGauchaoResult? _syncResult;
+  String? _auditClubId;
 
   @override
   void initState() {
@@ -48,11 +56,25 @@ class _EditorDashboardScreenState extends ConsumerState<EditorDashboardScreen> {
   Future<void> _loadOnlineSettings() async {
     final syncSvc = ref.read(apiFootballSyncServiceProvider);
     final savedKey = await syncSvc.loadSavedApiKey();
+    final savedSportmonks = await syncSvc.loadSavedSportmonksKey();
+    final savedFootballData = await syncSvc.loadSavedFootballDataKey();
     final savedUrl = await syncSvc.loadPublicSiteUrl();
+    final savedTimes = await syncSvc.loadClubSyncTimestamps();
     if (!mounted) return;
+    if (savedTimes.isNotEmpty) {
+      ref.read(clubSyncTimestampsProvider.notifier).state = savedTimes;
+    }
     setState(() {
       if (_apiKeyController.text.isEmpty && savedKey.isNotEmpty) {
         _apiKeyController.text = savedKey;
+      }
+      if (_sportmonksKeyController.text.isEmpty &&
+          savedSportmonks.isNotEmpty) {
+        _sportmonksKeyController.text = savedSportmonks;
+      }
+      if (_footballDataKeyController.text.isEmpty &&
+          savedFootballData.isNotEmpty) {
+        _footballDataKeyController.text = savedFootballData;
       }
       if (_publicUrlController.text.isEmpty && savedUrl.isNotEmpty) {
         _publicUrlController.text = savedUrl;
@@ -67,18 +89,271 @@ class _EditorDashboardScreenState extends ConsumerState<EditorDashboardScreen> {
     _seasonController.dispose();
     _compNameController.dispose();
     _apiKeyController.dispose();
+    _sportmonksKeyController.dispose();
+    _footballDataKeyController.dispose();
     _publicUrlController.dispose();
     super.dispose();
   }
 
   Future<void> _saveApiKey() async {
+    final syncSvc = ref.read(apiFootballSyncServiceProvider);
     final key = _apiKeyController.text.trim();
-    await ref.read(apiFootballSyncServiceProvider).saveApiKey(key);
+    await syncSvc.saveApiKey(key);
+    await syncSvc.saveSportmonksKey(_sportmonksKeyController.text.trim());
+    await syncSvc.saveFootballDataKey(_footballDataKeyController.text.trim());
     if (!mounted) return;
     _showSnack(
       key.isEmpty
-          ? 'Chave API-Football removida deste navegador.'
-          : 'Chave API-Football salva com segurança neste navegador.',
+          ? 'Configurações salvas neste navegador.'
+          : 'Chave API-Football e provedores salvos com segurança.',
+    );
+  }
+
+  String _formatClubSyncDate(DateTime? dt) {
+    if (dt == null) return 'Base inicial';
+    final now = DateTime.now();
+    final isToday =
+        dt.year == now.year && dt.month == now.month && dt.day == now.day;
+    final hh = dt.hour.toString().padLeft(2, '0');
+    final mm = dt.minute.toString().padLeft(2, '0');
+    if (isToday) return 'Atualizado hoje às $hh:$mm';
+    final dd = dt.day.toString().padLeft(2, '0');
+    final mo = dt.month.toString().padLeft(2, '0');
+    return 'Atualizado em $dd/$mo às $hh:$mm';
+  }
+
+  Future<void> _openManageClubRosterModal(Club club) async {
+    final searchCtrl = TextEditingController();
+    final apiLeagueId = int.tryParse(_leagueIdController.text.trim()) ?? 477;
+    final directKey = _apiKeyController.text.trim();
+    List<Player> searchResults = const [];
+    bool searching = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surfaceCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            return Consumer(
+              builder: (ctx, modalRef, _) {
+                final allPlayers =
+                    modalRef.watch(playersCatalogProvider).players;
+                final clubPlayers = allPlayers
+                    .where(
+                      (p) =>
+                          p.clubId == club.id &&
+                          p.ativo &&
+                          p.status != PlayerStatus.transferido,
+                    )
+                    .toList();
+
+                Future<void> runSearch() async {
+                  final q = searchCtrl.text.trim();
+                  if (q.length < 2) return;
+                  setModalState(() => searching = true);
+                  final found = await modalRef
+                      .read(apiFootballSyncServiceProvider)
+                      .searchPlayersOnline(
+                        query: q,
+                        targetClubId: club.id,
+                        apiLeagueId: apiLeagueId,
+                        apiFootballKey: directKey,
+                      );
+                  if (!ctx.mounted) return;
+                  setModalState(() {
+                    searching = false;
+                    searchResults = found;
+                  });
+                }
+
+                return Padding(
+                  padding: EdgeInsets.only(
+                    left: 16,
+                    right: 16,
+                    top: 14,
+                    bottom: MediaQuery.of(ctx).viewInsets.bottom + 18,
+                  ),
+                  child: SizedBox(
+                    height: MediaQuery.of(ctx).size.height * 0.78,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            ClubCrestBadge(club: club, size: 28),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Gerenciar Elenco • ${club.nome}',
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 16,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              onPressed: () => Navigator.of(ctx).pop(),
+                              icon: const Icon(Icons.close_rounded),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: searchCtrl,
+                                onSubmitted: (_) => runSearch(),
+                                decoration: const InputDecoration(
+                                  hintText:
+                                      'Buscar reforço na API (GET /players?search=...)...',
+                                  prefixIcon: Icon(Icons.person_search_rounded),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            ElevatedButton(
+                              onPressed: searching ? null : runSearch,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.electricBlue,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 14,
+                                ),
+                              ),
+                              child: searching
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Text('Buscar'),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Expanded(
+                          child: ListView(
+                            children: [
+                              if (searchResults.isNotEmpty) ...[
+                                const Text(
+                                  'Resultados da Busca (1 clique para adicionar):',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 12.5,
+                                    color: AppColors.electricBlue,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                for (final cand in searchResults)
+                                  ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: PlayerPhotoBox(
+                                      player: cand,
+                                      club: club,
+                                      width: 40,
+                                      height: 40,
+                                    ),
+                                    title: Text(
+                                      cand.nome,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 13.5,
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      '${cand.posicao.code} • C\$ ${cand.preco.toStringAsFixed(2)}',
+                                      style: const TextStyle(fontSize: 11.5),
+                                    ),
+                                    trailing: ElevatedButton(
+                                      onPressed: () async {
+                                        await modalRef
+                                            .read(playersCatalogProvider
+                                                .notifier)
+                                            .addOrActivatePlayerInClub(cand);
+                                        _showSnack(
+                                          '${cand.nome} adicionado ao ${club.nome}!',
+                                        );
+                                      },
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: AppColors.pitchGreen,
+                                        foregroundColor: Colors.white,
+                                      ),
+                                      child: const Text('Adicionar'),
+                                    ),
+                                  ),
+                                const Divider(),
+                              ],
+                              Text(
+                                'Atletas Ativos no ${club.nome} (${clubPlayers.length})',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              for (final p in clubPlayers)
+                                ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: PlayerPhotoBox(
+                                    player: p,
+                                    club: club,
+                                    width: 40,
+                                    height: 40,
+                                  ),
+                                  title: Text(
+                                    p.nome,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 13.5,
+                                    ),
+                                  ),
+                                  subtitle: Text(
+                                    '${p.posicao.code} • ${p.status.label}',
+                                    style: const TextStyle(fontSize: 11.5),
+                                  ),
+                                  trailing: OutlinedButton(
+                                    onPressed: () async {
+                                      await modalRef
+                                          .read(playersCatalogProvider.notifier)
+                                          .removePlayerFromClub(p.id);
+                                      _showSnack(
+                                        '${p.nome} removido e marcado como transferido.',
+                                      );
+                                    },
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: AppColors.alertRed,
+                                      side: const BorderSide(
+                                        color: AppColors.alertRed,
+                                      ),
+                                    ),
+                                    child: const Text('Remover'),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        );
+      },
     );
   }
 
@@ -117,15 +392,21 @@ class _EditorDashboardScreenState extends ConsumerState<EditorDashboardScreen> {
         ? 'Gauchão 2027'
         : _compNameController.text.trim();
     final directKey = _apiKeyController.text.trim();
+    final syncSvc = ref.read(apiFootballSyncServiceProvider);
     if (directKey.isNotEmpty) {
-      await ref.read(apiFootballSyncServiceProvider).saveApiKey(directKey);
+      await syncSvc.saveApiKey(directKey);
     }
+    final smKey = _sportmonksKeyController.text.trim();
+    final fdKey = _footballDataKeyController.text.trim();
+    if (smKey.isNotEmpty) await syncSvc.saveSportmonksKey(smKey);
+    if (fdKey.isNotEmpty) await syncSvc.saveFootballDataKey(fdKey);
 
     setState(() {
       _isSyncing = true;
       _syncProgress = 0.08;
-      _syncStatusText = directKey.isNotEmpty
-          ? 'Conectando direto à API-Football...'
+      _syncStatusText = (directKey.isNotEmpty ||
+              _provider != DataProviderType.apiFootball)
+          ? 'Iniciando sincronização em cascata (${_syncMethod.label})...'
           : 'Conectando ao servidor de sincronização...';
       _syncResult = null;
     });
@@ -135,6 +416,10 @@ class _EditorDashboardScreenState extends ConsumerState<EditorDashboardScreen> {
           targetSeason: season,
           competitionName: compName,
           directApiKey: directKey,
+          syncMethod: _syncMethod,
+          provider: _provider,
+          sportmonksKey: smKey,
+          footballDataKey: fdKey,
           onProgress: (progress, statusText) {
             if (!mounted) return;
             setState(() {
@@ -748,6 +1033,72 @@ class _EditorDashboardScreenState extends ConsumerState<EditorDashboardScreen> {
                             labelText: 'Nome do Campeonato',
                           ),
                         ),
+                        const SizedBox(height: 10),
+                        DropdownButtonFormField<RosterSyncMethod>(
+                          initialValue: _syncMethod,
+                          isExpanded: true,
+                          dropdownColor: AppColors.surfaceCard,
+                          decoration: const InputDecoration(
+                            labelText: 'Método de Busca de Elenco',
+                          ),
+                          items: [
+                            for (final method in RosterSyncMethod.values)
+                              DropdownMenuItem<RosterSyncMethod>(
+                                value: method,
+                                child: Text(
+                                  method.label,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                          ],
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() => _syncMethod = val);
+                            }
+                          },
+                        ),
+                        const SizedBox(height: 10),
+                        DropdownButtonFormField<DataProviderType>(
+                          initialValue: _provider,
+                          isExpanded: true,
+                          dropdownColor: AppColors.surfaceCard,
+                          decoration: const InputDecoration(
+                            labelText: 'Provedor de Dados Esportivos',
+                          ),
+                          items: [
+                            for (final prov in DataProviderType.values)
+                              DropdownMenuItem<DataProviderType>(
+                                value: prov,
+                                child: Text(
+                                  prov.label,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                          ],
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() => _provider = val);
+                            }
+                          },
+                        ),
+                        if (_provider == DataProviderType.sportmonks) ...[
+                          const SizedBox(height: 10),
+                          TextField(
+                            controller: _sportmonksKeyController,
+                            decoration: const InputDecoration(
+                              labelText: 'SPORTMONKS_API_KEY (Opcional)',
+                            ),
+                          ),
+                        ],
+                        if (_provider == DataProviderType.footballData) ...[
+                          const SizedBox(height: 10),
+                          TextField(
+                            controller: _footballDataKeyController,
+                            decoration: const InputDecoration(
+                              labelText: 'FOOTBALL_DATA_KEY (Opcional)',
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 12),
                         SizedBox(
                           width: double.infinity,
@@ -828,7 +1179,8 @@ class _EditorDashboardScreenState extends ConsumerState<EditorDashboardScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Sincronizado: ${_syncResult!.clubsCount} clubes e ${_syncResult!.playersCount} fotos reais (season API=${_syncResult!.apiSeasonUsed ?? 2026})',
+                                    'Sincronizado: ${_syncResult!.clubsCount} clubes e ${_syncResult!.playersCount} fotos reais (season API=${_syncResult!.apiSeasonUsed ?? 2026})'
+                                    '${_syncResult!.deactivatedCount > 0 ? ' • ${_syncResult!.deactivatedCount} ex-atleta(s) ocultado(s)' : ''}',
                                     style: const TextStyle(
                                       color: AppColors.pitchGreenDark,
                                       fontWeight: FontWeight.w900,
@@ -920,6 +1272,180 @@ class _EditorDashboardScreenState extends ConsumerState<EditorDashboardScreen> {
                       ],
                     ),
                   ),
+                ),
+                const SizedBox(height: 16),
+                Builder(
+                  builder: (context) {
+                    final syncTimes = ref.watch(clubSyncTimestampsProvider);
+                    final activeAuditClubs = clubs.isNotEmpty
+                        ? clubs
+                        : ref.watch(clubsCatalogProvider);
+                    final selectedAuditClub = activeAuditClubs.firstWhere(
+                      (c) => c.id == _auditClubId,
+                      orElse: () => activeAuditClubs.first,
+                    );
+                    return Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Row(
+                              children: [
+                                Icon(
+                                  Icons.fact_check_rounded,
+                                  color: AppColors.electricBlue,
+                                  size: 20,
+                                ),
+                                SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Auditoria & Limpeza de Elencos',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 15.5,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (activeAuditClubs.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              DropdownButtonFormField<String>(
+                                initialValue: selectedAuditClub.id,
+                                isExpanded: true,
+                                dropdownColor: AppColors.surfaceCard,
+                                decoration: const InputDecoration(
+                                  labelText: 'Selecionar Clube para Auditoria',
+                                ),
+                                items: [
+                                  for (final club in activeAuditClubs)
+                                    DropdownMenuItem<String>(
+                                      value: club.id,
+                                      child: Row(
+                                        children: [
+                                          ClubCrestBadge(club: club, size: 18),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              club.nome,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                ],
+                                onChanged: (val) =>
+                                    setState(() => _auditClubId = val),
+                              ),
+                              const SizedBox(height: 10),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  ElevatedButton.icon(
+                                    onPressed: () async {
+                                      final removed = await ref
+                                          .read(playersCatalogProvider.notifier)
+                                          .cleanOutdatedPlayersForClub(
+                                            selectedAuditClub.id,
+                                          );
+                                      _showSnack(
+                                        removed > 0
+                                            ? '$removed jogador(es) desatualizado(s) ocultado(s) do ${selectedAuditClub.nome}.'
+                                            : 'Nenhum jogador desatualizado no ${selectedAuditClub.nome}.',
+                                      );
+                                    },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppColors.alertRed,
+                                      foregroundColor: Colors.white,
+                                    ),
+                                    icon: const Icon(
+                                      Icons.cleaning_services_rounded,
+                                      size: 17,
+                                    ),
+                                    label: const Text(
+                                      'Limpar Jogadores Desatualizados do Clube',
+                                    ),
+                                  ),
+                                  OutlinedButton.icon(
+                                    onPressed: () =>
+                                        _openManageClubRosterModal(
+                                      selectedAuditClub,
+                                    ),
+                                    icon: const Icon(
+                                      Icons.manage_accounts_rounded,
+                                      size: 17,
+                                    ),
+                                    label: const Text(
+                                      'Gerenciar Elenco do Clube',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              for (final club in activeAuditClubs)
+                                Builder(
+                                  builder: (context) {
+                                    final count = players
+                                        .where(
+                                          (p) =>
+                                              p.clubId == club.id &&
+                                              p.ativo &&
+                                              p.status !=
+                                                  PlayerStatus.transferido,
+                                        )
+                                        .length;
+                                    final clubTimes = [
+                                      if (syncTimes[club.id] != null)
+                                        syncTimes[club.id]!,
+                                      for (final p in players)
+                                        if (p.clubId == club.id &&
+                                            p.ultimaAtualizacao != null)
+                                          p.ultimaAtualizacao!,
+                                    ]..sort((a, b) => b.compareTo(a));
+                                    final latest = clubTimes.firstOrNull;
+                                    return Padding(
+                                      padding: const EdgeInsets.only(bottom: 8),
+                                      child: Row(
+                                        children: [
+                                          ClubCrestBadge(club: club, size: 22),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              '${club.nome} • $count atletas ativos • ${_formatClubSyncDate(latest)}',
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize: 12.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: AppColors.textPrimary,
+                                              ),
+                                            ),
+                                          ),
+                                          IconButton(
+                                            tooltip: 'Gerenciar Elenco do Clube',
+                                            onPressed: () =>
+                                                _openManageClubRosterModal(club),
+                                            icon: const Icon(
+                                              Icons.edit_note_rounded,
+                                              color: AppColors.electricBlue,
+                                              size: 20,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    );
+                  },
                 ),
                 const SizedBox(height: 16),
                 const Text(
