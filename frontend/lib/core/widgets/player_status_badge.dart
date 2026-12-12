@@ -39,6 +39,12 @@ class PlayerStatusBadge extends StatelessWidget {
           Icons.medical_services_rounded,
           'Machucado',
         ),
+      PlayerStatus.transferido => (
+          AppColors.textSecondary,
+          AppColors.surfaceSubtle,
+          Icons.swap_horiz_rounded,
+          'Transferido',
+        ),
     };
 
     if (compact) {
