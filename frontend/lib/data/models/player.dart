@@ -15,7 +15,8 @@ enum PlayerStatus {
   provavel('Provável'),
   duvida('Dúvida'),
   suspenso('Suspenso'),
-  machucado('Machucado');
+  machucado('Machucado'),
+  transferido('Transferido');
 
   const PlayerStatus(this.label);
   final String label;
@@ -35,6 +36,8 @@ class Player {
     required this.variacaoPreco,
     required this.status,
     this.emAlta = false,
+    this.ativo = true,
+    this.ultimaAtualizacao,
   });
 
   final String id;
@@ -49,6 +52,8 @@ class Player {
   final double variacaoPreco;
   final PlayerStatus status;
   final bool emAlta;
+  final bool ativo;
+  final DateTime? ultimaAtualizacao;
 
   int? get resolvedApiPlayerId {
     if (apiExternalId != null) return apiExternalId;
@@ -73,6 +78,10 @@ class Player {
   Player copyWith({
     PlayerStatus? status,
     bool? emAlta,
+    bool? ativo,
+    DateTime? ultimaAtualizacao,
+    String? clubId,
+    String? photoUrl,
     double? preco,
     double? mediaPontos,
     double? ultimaPontuacao,
@@ -82,14 +91,16 @@ class Player {
       apiExternalId: apiExternalId,
       nome: nome,
       posicao: posicao,
-      clubId: clubId,
-      photoUrl: photoUrl,
+      clubId: clubId ?? this.clubId,
+      photoUrl: photoUrl ?? this.photoUrl,
       preco: preco ?? this.preco,
       mediaPontos: mediaPontos ?? this.mediaPontos,
       ultimaPontuacao: ultimaPontuacao ?? this.ultimaPontuacao,
       variacaoPreco: variacaoPreco,
       status: status ?? this.status,
       emAlta: emAlta ?? this.emAlta,
+      ativo: ativo ?? this.ativo,
+      ultimaAtualizacao: ultimaAtualizacao ?? this.ultimaAtualizacao,
     );
   }
 }
