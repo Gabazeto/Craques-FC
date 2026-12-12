@@ -117,6 +117,7 @@ class LineupScreen extends ConsumerWidget {
                           runSpacing: 4,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
+                            ClubCrestBadge(club: club, size: 20),
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 7,
