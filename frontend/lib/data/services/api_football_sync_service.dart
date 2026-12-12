@@ -9,17 +9,17 @@ import '../models/player.dart';
 import 'supabase_service.dart';
 
 enum RosterSyncMethod {
-  recentFixtures(
-    'recent_fixtures',
-    'Elenco Real dos Últimos Jogos (Recomendado - Mais Atual)',
+  combinedTheSportsDb(
+    'thesportsdb_combined',
+    'Híbrido: TheSportsDB + API-Football (Recomendado - Anti-Bloqueio)',
   ),
   seasonSquads(
     'squads',
     'Elenco Oficial da Temporada (/squads)',
   ),
-  combinedTheSportsDb(
-    'thesportsdb_combined',
-    'Combinar com TheSportsDB (Fotos Recortadas + Transferências)',
+  recentFixtures(
+    'recent_fixtures',
+    'Elenco Real dos Últimos Jogos (/squads + Fallback)',
   );
 
   const RosterSyncMethod(this.apiValue, this.label);
@@ -28,8 +28,8 @@ enum RosterSyncMethod {
 }
 
 enum DataProviderType {
-  apiFootball('api_football', 'API-Football (Principal)'),
-  theSportsDb('thesportsdb', 'TheSportsDB (Gratuito)'),
+  apiFootball('api_football', 'API-Football + TheSportsDB (Híbrido)'),
+  theSportsDb('thesportsdb', 'TheSportsDB (Gratuito - Sem API Key)'),
   sportmonks('sportmonks', 'Sportmonks'),
   footballData('football_data', 'Football-Data.org');
 
@@ -38,9 +38,41 @@ enum DataProviderType {
   final String label;
 }
 
-/// Serviço direto no Flutter Web/Mobile para sincronização em cascata de elencos reais atualizados
-/// (Últimos 5 Jogos na API-Football, /squads, TheSportsDB gratuito e provedores extras).
+class OfficialClubSpec {
+  const OfficialClubSpec({
+    required this.localId,
+    required this.apiFootballId,
+    required this.theSportsDbName,
+    required this.nome,
+    required this.sigla,
+    required this.logoUrl,
+    required this.corPrimaria,
+    required this.corSecundaria,
+  });
+
+  final String localId;
+  final int apiFootballId;
+  final String theSportsDbName;
+  final String nome;
+  final String sigla;
+  final String logoUrl;
+  final Color corPrimaria;
+  final Color corSecundaria;
+}
+
+class _RateLimitException implements Exception {
+  const _RateLimitException(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}
+
+/// Serviço direto no Flutter Web/Mobile para sincronização híbrida garantida
+/// (lista oficial completa de clubes + TheSportsDB + API-Football com fila de 6.5s e retry 60s em 429).
 class ApiFootballSyncService {
+  static const Duration _antiBlockDelay = Duration(milliseconds: 6500);
+  static const Duration _rateLimitWait = Duration(seconds: 60);
+
   static const String _prefApiKey = 'craquefc_api_football_key';
   static const String _prefSportmonksKey = 'craquefc_sportmonks_key';
   static const String _prefFootballDataKey = 'craquefc_football_data_key';
@@ -50,6 +82,46 @@ class ApiFootballSyncService {
     'PUBLIC_SITE_URL',
     defaultValue: '',
   );
+
+  /// Lista oficial garantida dos 12 clubes do Gauchão 2027.
+  static const List<OfficialClubSpec> gauchao2027Clubs = [
+    OfficialClubSpec(localId: 'gre', apiFootballId: 130, theSportsDbName: 'Gremio', nome: 'Grêmio', sigla: 'GRE', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Gremio_logo.svg/langpt-330px-Gremio_logo.svg.png', corPrimaria: Color(0xFF1D4ED8), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'int', apiFootballId: 119, theSportsDbName: 'Internacional', nome: 'Internacional', sigla: 'INT', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Sport_Club_Internacional_logo.svg/langpt-330px-Sport_Club_Internacional_logo.svg.png', corPrimaria: Color(0xFFDC2626), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'juv', apiFootballId: 152, theSportsDbName: 'Juventude', nome: 'Juventude', sigla: 'JUV', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Esporte_Clube_Juventude_logo.svg/langpt-330px-Esporte_Clube_Juventude_logo.svg.png', corPrimaria: Color(0xFF16A34A), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'cax', apiFootballId: 1205, theSportsDbName: 'Caxias', nome: 'Caxias', sigla: 'CAX', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Escudo_Oficial_da_Sociedade_Esportiva_e_Recreativa_Caxias_do_Sul.svg/langpt-330px-Escudo_Oficial_da_Sociedade_Esportiva_e_Recreativa_Caxias_do_Sul.svg.png', corPrimaria: Color(0xFF991B1B), corSecundaria: Color(0xFF1D4ED8)),
+    OfficialClubSpec(localId: 'ypi', apiFootballId: 1216, theSportsDbName: 'Ypiranga RS', nome: 'Ypiranga-RS', sigla: 'YPI', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Ypiranga_Futebol_Clube.png/330px-Ypiranga_Futebol_Clube.png', corPrimaria: Color(0xFFCA8A04), corSecundaria: Color(0xFF16A34A)),
+    OfficialClubSpec(localId: 'bra', apiFootballId: 143, theSportsDbName: 'Brasil de Pelotas', nome: 'Brasil de Pelotas', sigla: 'BRA', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Gr%C3%AAmio_Esportivo_Brasil_%28Pelotas%2C_Rio_Grande_do_Sul%29_logo_%281_silver_star%29.svg/langpt-330px-Gr%C3%AAmio_Esportivo_Brasil_%28Pelotas%2C_Rio_Grande_do_Sul%29_logo_%281_silver_star%29.svg.png', corPrimaria: Color(0xFFDC2626), corSecundaria: Color(0xFF0F172A)),
+    OfficialClubSpec(localId: 'gua', apiFootballId: 10018, theSportsDbName: 'Guarany de Bage', nome: 'Guarany de Bagé', sigla: 'GUA', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Guarany_Futebol_Clube.svg/langpt-330px-Guarany_Futebol_Clube.svg.png', corPrimaria: Color(0xFFB91C1C), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'sjo', apiFootballId: 1213, theSportsDbName: 'Sao Jose RS', nome: 'São José-RS', sigla: 'SJO', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Esporte_Clube_S%C3%A3o_Jos%C3%A9_logo.png/330px-Esporte_Clube_S%C3%A3o_Jos%C3%A9_logo.png', corPrimaria: Color(0xFF1E40AF), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'mon', apiFootballId: 19788, theSportsDbName: 'Monsoon', nome: 'Monsoon FC', sigla: 'MON', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/Monsoon_Futebol_Clube_logo.png/330px-Monsoon_Futebol_Clube_logo.png', corPrimaria: Color(0xFF0284C7), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'pfu', apiFootballId: 7848, theSportsDbName: 'Passo Fundo', nome: 'Passo Fundo', sigla: 'PFU', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Esporte_Clube_Passo_Fundo_logo.svg/langpt-330px-Esporte_Clube_Passo_Fundo_logo.svg.png', corPrimaria: Color(0xFF15803D), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'nha', apiFootballId: 1209, theSportsDbName: 'Novo Hamburgo', nome: 'Novo Hamburgo', sigla: 'NHA', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Esporte_Clube_Novo_Hamburgo.svg/langpt-330px-Esporte_Clube_Novo_Hamburgo.svg.png', corPrimaria: Color(0xFF2563EB), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'slu', apiFootballId: 1214, theSportsDbName: 'Sao Luiz', nome: 'São Luiz', sigla: 'SLU', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/S%C3%83O-LUIZ.png/330px-S%C3%83O-LUIZ.png', corPrimaria: Color(0xFFDC2626), corSecundaria: Colors.white),
+  ];
+
+  /// Lista oficial completa dos 20 clubes do Brasileirão Série A.
+  static const List<OfficialClubSpec> brasileiraoSerieAClubs = [
+    OfficialClubSpec(localId: 'fla', apiFootballId: 127, theSportsDbName: 'Flamengo', nome: 'Flamengo', sigla: 'FLA', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Clube_de_Regatas_do_Flamengo_logo.svg/langpt-330px-Clube_de_Regatas_do_Flamengo_logo.svg.png', corPrimaria: Color(0xFFDC2626), corSecundaria: Color(0xFF0F172A)),
+    OfficialClubSpec(localId: 'pal', apiFootballId: 121, theSportsDbName: 'Palmeiras', nome: 'Palmeiras', sigla: 'PAL', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Sociedade_Esportiva_Palmeiras_logo_%281_red_star%29.svg/langpt-330px-Sociedade_Esportiva_Palmeiras_logo_%281_red_star%29.svg.png', corPrimaria: Color(0xFF16A34A), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'bot', apiFootballId: 120, theSportsDbName: 'Botafogo', nome: 'Botafogo', sigla: 'BOT', logoUrl: 'https://media.api-sports.io/football/teams/120.png', corPrimaria: Color(0xFF0F172A), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'cam', apiFootballId: 1062, theSportsDbName: 'Atletico Mineiro', nome: 'Atlético-MG', sigla: 'CAM', logoUrl: 'https://media.api-sports.io/football/teams/1062.png', corPrimaria: Color(0xFF0F172A), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'sao', apiFootballId: 126, theSportsDbName: 'Sao Paulo', nome: 'São Paulo', sigla: 'SAO', logoUrl: 'https://media.api-sports.io/football/teams/126.png', corPrimaria: Color(0xFFDC2626), corSecundaria: Color(0xFF0F172A)),
+    OfficialClubSpec(localId: 'bah', apiFootballId: 118, theSportsDbName: 'Bahia', nome: 'Bahia', sigla: 'BAH', logoUrl: 'https://media.api-sports.io/football/teams/118.png', corPrimaria: Color(0xFF1D4ED8), corSecundaria: Color(0xFFDC2626)),
+    OfficialClubSpec(localId: 'int', apiFootballId: 119, theSportsDbName: 'Internacional', nome: 'Internacional', sigla: 'INT', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Sport_Club_Internacional_logo.svg/langpt-330px-Sport_Club_Internacional_logo.svg.png', corPrimaria: Color(0xFFDC2626), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'gre', apiFootballId: 130, theSportsDbName: 'Gremio', nome: 'Grêmio', sigla: 'GRE', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Gremio_logo.svg/langpt-330px-Gremio_logo.svg.png', corPrimaria: Color(0xFF1D4ED8), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'for', apiFootballId: 154, theSportsDbName: 'Fortaleza', nome: 'Fortaleza', sigla: 'FOR', logoUrl: 'https://media.api-sports.io/football/teams/154.png', corPrimaria: Color(0xFF1D4ED8), corSecundaria: Color(0xFFDC2626)),
+    OfficialClubSpec(localId: 'cru', apiFootballId: 135, theSportsDbName: 'Cruzeiro', nome: 'Cruzeiro', sigla: 'CRU', logoUrl: 'https://media.api-sports.io/football/teams/135.png', corPrimaria: Color(0xFF1D4ED8), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'cor', apiFootballId: 131, theSportsDbName: 'Corinthians', nome: 'Corinthians', sigla: 'COR', logoUrl: 'https://media.api-sports.io/football/teams/131.png', corPrimaria: Color(0xFF0F172A), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'vas', apiFootballId: 133, theSportsDbName: 'Vasco da Gama', nome: 'Vasco da Gama', sigla: 'VAS', logoUrl: 'https://media.api-sports.io/football/teams/133.png', corPrimaria: Color(0xFF0F172A), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'flu', apiFootballId: 124, theSportsDbName: 'Fluminense', nome: 'Fluminense', sigla: 'FLU', logoUrl: 'https://media.api-sports.io/football/teams/124.png', corPrimaria: Color(0xFF991B1B), corSecundaria: Color(0xFF15803D)),
+    OfficialClubSpec(localId: 'cap', apiFootballId: 134, theSportsDbName: 'Athletico Paranaense', nome: 'Athletico-PR', sigla: 'CAP', logoUrl: 'https://media.api-sports.io/football/teams/134.png', corPrimaria: Color(0xFFDC2626), corSecundaria: Color(0xFF0F172A)),
+    OfficialClubSpec(localId: 'rbb', apiFootballId: 794, theSportsDbName: 'Bragantino', nome: 'RB Bragantino', sigla: 'RBB', logoUrl: 'https://media.api-sports.io/football/teams/794.png', corPrimaria: Color(0xFFDC2626), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'vit', apiFootballId: 136, theSportsDbName: 'Vitoria', nome: 'Vitória', sigla: 'VIT', logoUrl: 'https://media.api-sports.io/football/teams/136.png', corPrimaria: Color(0xFFDC2626), corSecundaria: Color(0xFF0F172A)),
+    OfficialClubSpec(localId: 'san', apiFootballId: 128, theSportsDbName: 'Santos', nome: 'Santos', sigla: 'SAN', logoUrl: 'https://media.api-sports.io/football/teams/128.png', corPrimaria: Color(0xFF0F172A), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'juv', apiFootballId: 152, theSportsDbName: 'Juventude', nome: 'Juventude', sigla: 'JUV', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Esporte_Clube_Juventude_logo.svg/langpt-330px-Esporte_Clube_Juventude_logo.svg.png', corPrimaria: Color(0xFF16A34A), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'cfc', apiFootballId: 147, theSportsDbName: 'Coritiba', nome: 'Coritiba', sigla: 'CFC', logoUrl: 'https://media.api-sports.io/football/teams/147.png', corPrimaria: Color(0xFF15803D), corSecundaria: Colors.white),
+    OfficialClubSpec(localId: 'cha', apiFootballId: 132, theSportsDbName: 'Chapecoense', nome: 'Chapecoense', sigla: 'CHA', logoUrl: 'https://media.api-sports.io/football/teams/132.png', corPrimaria: Color(0xFF16A34A), corSecundaria: Colors.white),
+  ];
 
   Future<String> loadSavedApiKey() => _loadPref(_prefApiKey);
   Future<void> saveApiKey(String key) => _savePref(_prefApiKey, key);
@@ -133,13 +205,16 @@ class ApiFootballSyncService {
         .trim();
   }
 
-  /// Sincroniza clubes e elencos atuais reais em cascata diretamente para o Supabase / estado local.
+  /// Sincronizador Híbrido Definitivo:
+  /// 1) Grava TODOS os clubes da lista oficial primeiro.
+  /// 2) Passo A: Busca rápida na TheSportsDB (`strCutout` -> `strThumb`).
+  /// 3) Passo B: 1 requisição `/players/squads?team={id}` por clube com pausa de 6.5s e retry de 60s em HTTP 429.
   Future<SyncGauchaoResult> syncDirectly({
     required String apiKey,
     int apiLeagueId = 477,
     int targetSeason = 2027,
     String competitionName = 'Gauchão 2027',
-    RosterSyncMethod syncMethod = RosterSyncMethod.recentFixtures,
+    RosterSyncMethod syncMethod = RosterSyncMethod.combinedTheSportsDb,
     DataProviderType provider = DataProviderType.apiFootball,
     String sportmonksKey = '',
     String footballDataKey = '',
@@ -168,58 +243,11 @@ class ApiFootballSyncService {
       return const SyncGauchaoResult(
         success: false,
         error:
-            'Cole sua API_FOOTBALL_KEY ou selecione o provedor gratuito TheSportsDB.',
+            'Cole sua API_FOOTBALL_KEY ou selecione TheSportsDB (Gratuito).',
       );
     }
 
     try {
-      var apiSeasonUsed = targetSeason;
-      List<Map<String, dynamic>> teams = const [];
-
-      if (provider == DataProviderType.apiFootball) {
-        onProgress?.call(
-          0.05,
-          'Consultando clubes da liga $apiLeagueId ($targetSeason)...',
-        );
-        teams = await _fetchTeams(cleanKey, apiLeagueId, targetSeason);
-        if (teams.isEmpty && targetSeason > 2026) {
-          apiSeasonUsed = 2026;
-          onProgress?.call(
-            0.10,
-            'Temporada $targetSeason vazia; aplicando fallback para 2026...',
-          );
-          teams = await _fetchTeams(cleanKey, apiLeagueId, 2026);
-        }
-      } else {
-        onProgress?.call(
-          0.08,
-          'Preparando clubes da competição via ${provider.label}...',
-        );
-        final compClubs = existingClubs.isNotEmpty
-            ? existingClubs
-            : AppDefaults.clubs;
-        teams = compClubs
-            .map(
-              (c) => {
-                'team': {
-                  'id': 0,
-                  'localClubId': c.id,
-                  'name': c.nome,
-                  'code': c.sigla,
-                  'logo': c.logoUrl ?? '',
-                },
-              },
-            )
-            .toList();
-      }
-
-      if (teams.isEmpty) {
-        return SyncGauchaoResult(
-          success: false,
-          error: 'Nenhum clube encontrado para league=$apiLeagueId.',
-        );
-      }
-
       final supaClient =
           SupabaseBackendService.isReady ? Supabase.instance.client : null;
       String compId = apiLeagueId == 477
@@ -244,7 +272,78 @@ class ApiFootballSyncService {
         compId = compRow['id'].toString();
       }
 
+      // 1. Resolve lista oficial completa sem depender de filtro de temporada
+      late List<OfficialClubSpec> officialClubs;
+      if (apiLeagueId == 477) {
+        officialClubs = gauchao2027Clubs;
+      } else if (apiLeagueId == 71) {
+        officialClubs = brasileiraoSerieAClubs;
+      } else if (cleanKey.isNotEmpty) {
+        final apiTeams = await _fetchTeams(cleanKey, apiLeagueId, targetSeason);
+        officialClubs = apiTeams.map((item) {
+          final t = item['team'] as Map<String, dynamic>;
+          final tid = (t['id'] as num).toInt();
+          final name = (t['name'] ?? '').toString();
+          final rawCode = (t['code'] ?? '').toString().trim();
+          final sigla = rawCode.length >= 2
+              ? rawCode.toUpperCase().substring(0, rawCode.length.clamp(2, 5))
+              : name.replaceAll(RegExp(r'[^A-Za-z]'), '').toUpperCase().padRight(3, 'X').substring(0, 3);
+          return OfficialClubSpec(
+            localId: 'api_club_$tid',
+            apiFootballId: tid,
+            theSportsDbName: name,
+            nome: name,
+            sigla: sigla,
+            logoUrl: (t['logo'] ?? '').toString(),
+            corPrimaria: const Color(0xFF1D4ED8),
+            corSecundaria: Colors.white,
+          );
+        }).toList();
+      } else {
+        officialClubs = gauchao2027Clubs;
+      }
+
+      onProgress?.call(
+        0.05,
+        'Salvando todos os ${officialClubs.length} clubes oficiais de $competitionName...',
+      );
+
+      // 2. Salva TODOS os clubes na tabela `clubs` primeiro antes de buscar jogadores
       final syncedClubs = <Club>[];
+      final clubDbIdByApiId = <int, String>{};
+      for (final spec in officialClubs) {
+        String clubDbId = spec.localId;
+        if (supaClient != null) {
+          final upserted = await supaClient
+              .from('clubs')
+              .upsert(
+                {
+                  'competition_id': compId,
+                  'api_external_id': spec.apiFootballId,
+                  'nome': spec.nome,
+                  'sigla': spec.sigla,
+                  'logo_url': spec.logoUrl,
+                },
+                onConflict: 'api_external_id',
+              )
+              .select('id')
+              .single();
+          clubDbId = upserted['id'].toString();
+        }
+        clubDbIdByApiId[spec.apiFootballId] = clubDbId;
+        syncedClubs.add(
+          Club(
+            id: clubDbId,
+            competitionId: compId,
+            nome: spec.nome,
+            sigla: spec.sigla,
+            corPrimaria: spec.corPrimaria,
+            corSecundaria: spec.corSecundaria,
+            logoUrl: spec.logoUrl,
+          ),
+        );
+      }
+
       final syncedPlayers = <Player>[];
       final samplePlayers = <SyncSamplePlayer>[];
       final syncTimestamps = Map<String, DateTime>.from(
@@ -254,135 +353,108 @@ class ApiFootballSyncService {
       final nowIso = now.toUtc().toIso8601String();
       int deactivatedCount = 0;
 
-      for (int i = 0; i < teams.length; i++) {
-        final team = teams[i]['team'] as Map<String, dynamic>;
-        final teamId = (team['id'] as num?)?.toInt() ?? 0;
-        final teamName = (team['name'] ?? '').toString();
-        final rawCode = (team['code'] ?? '').toString().trim();
-        final letters =
-            teamName.replaceAll(RegExp(r'[^A-Za-zÀ-ÿ]'), '').toUpperCase();
-        final sigla = rawCode.length >= 2
-            ? rawCode.toUpperCase().substring(0, rawCode.length.clamp(2, 5))
-            : (letters.length >= 3 ? letters.substring(0, 3) : 'CLU');
-        final logoUrl = (team['logo'] ?? '').toString();
+      // 3. Processa clube por clube na fila híbrida
+      for (int i = 0; i < officialClubs.length; i++) {
+        final spec = officialClubs[i];
+        final clubDbId = clubDbIdByApiId[spec.apiFootballId] ?? spec.localId;
+        final byNorm = <String, _TempMergedPlayer>{};
 
         onProgress?.call(
-          0.12 + (0.85 * (i / teams.length)),
-          'Importando ${i + 1}/${teams.length}: $teamName (${syncMethod.apiValue})...',
+          0.08 + (0.88 * (i / officialClubs.length)),
+          'Processando ${i + 1}/${officialClubs.length}: ${spec.nome} — buscando na TheSportsDB...',
         );
 
-        String clubDbId =
-            (team['localClubId'] ?? (teamId > 0 ? 'api_club_$teamId' : sigla.toLowerCase()))
-                .toString();
-
-        if (supaClient != null && teamId > 0) {
-          final upsertedClub = await supaClient
-              .from('clubs')
-              .upsert(
-                {
-                  'competition_id': compId,
-                  'api_external_id': teamId,
-                  'nome': teamName,
-                  'sigla': sigla,
-                  'logo_url': logoUrl,
-                },
-                onConflict: 'api_external_id',
-              )
-              .select('id')
-              .single();
-          clubDbId = upsertedClub['id'].toString();
-        }
-
-        syncedClubs.add(
-          Club(
-            id: clubDbId,
-            competitionId: compId,
-            nome: teamName,
-            sigla: sigla,
-            corPrimaria: const Color(0xFF1D4ED8),
-            corSecundaria: Colors.white,
-            logoUrl: logoUrl,
-          ),
-        );
-
-        // Coleta em cascata:
-        // 1) Últimos 5 jogos reais (`recentFixtures`) ou `/squads` (`seasonSquads`)
-        final rawPlayers = <Map<String, dynamic>>[];
-        if (provider == DataProviderType.apiFootball && teamId > 0) {
-          if (syncMethod == RosterSyncMethod.seasonSquads) {
-            rawPlayers.addAll(await _fetchSquad(cleanKey, teamId));
-          } else {
-            final fromFixtures =
-                await _fetchRecentFixtureRoster(cleanKey, teamId);
-            if (fromFixtures.isNotEmpty) {
-              rawPlayers.addAll(fromFixtures);
-            } else {
-              rawPlayers.addAll(await _fetchSquad(cleanKey, teamId));
-            }
-          }
-        }
-
-        // 2) Complemento / Fonte gratuita TheSportsDB (`strCutout` + transferências)
-        if (syncMethod == RosterSyncMethod.combinedTheSportsDb ||
+        // Passo A: TheSportsDB (elenco atualizado + fotos recortadas strCutout/strThumb)
+        if (syncMethod != RosterSyncMethod.seasonSquads ||
             provider == DataProviderType.theSportsDb) {
-          final tsdb = await _fetchTheSportsDbPlayers(teamName);
-          final byNorm = <String, Map<String, dynamic>>{
-            for (final rp in rawPlayers)
-              normalizeName((rp['name'] ?? '').toString()): rp,
-          };
-          for (final sp in tsdb) {
+          final tsdbPlayers =
+              await _fetchTheSportsDbPlayers(spec.theSportsDbName);
+          for (final sp in tsdbPlayers) {
             final name = (sp['strPlayer'] ?? '').toString().trim();
             if (name.isEmpty) continue;
             final cutout = (sp['strCutout'] ?? '').toString().trim();
             final thumb = (sp['strThumb'] ?? '').toString().trim();
             final bestPhoto = cutout.isNotEmpty ? cutout : thumb;
             final norm = normalizeName(name);
+            final extId = int.tryParse(
+                  (sp['idAPIfootball'] ?? sp['idPlayer'] ?? '').toString(),
+                ) ??
+                norm.hashCode.abs();
+            byNorm[norm] = _TempMergedPlayer(
+              apiExternalId: extId,
+              nome: name,
+              posicao: _mapPosition((sp['strPosition'] ?? '').toString()),
+              photoUrl: bestPhoto.isNotEmpty
+                  ? bestPhoto
+                  : 'https://media.api-sports.io/football/players/$extId.png',
+              hasCutout: bestPhoto.isNotEmpty,
+            );
+          }
+        }
+
+        // Passo B: 1 requisição /players/squads na API-Football + retry automático 60s em 429
+        if (provider == DataProviderType.apiFootball && cleanKey.isNotEmpty) {
+          onProgress?.call(
+            0.08 + (0.88 * ((i + 0.4) / officialClubs.length)),
+            'Processando ${i + 1}/${officialClubs.length}: ${spec.nome} — validando na API-Football (/squads)...',
+          );
+
+          final squad = await _fetchSquadWithRetryOn429(
+            cleanKey,
+            spec.apiFootballId,
+            onRateLimitWait: () {
+              onProgress?.call(
+                0.08 + (0.88 * ((i + 0.5) / officialClubs.length)),
+                'Limite 429 atingido em ${spec.nome} — aguardando 60s para tentar novamente automaticamente...',
+              );
+            },
+          );
+
+          for (final p in squad) {
+            final pid = (p['id'] as num).toInt();
+            final nome = (p['name'] ?? '').toString().trim();
+            if (nome.isEmpty) continue;
+            final norm = normalizeName(nome);
+            final rawPhoto = (p['photo'] ?? '').toString().trim();
+            final apiPhoto = rawPhoto.isNotEmpty
+                ? rawPhoto
+                : 'https://media.api-sports.io/football/players/$pid.png';
+
             final existing = byNorm[norm];
             if (existing != null) {
-              if (bestPhoto.isNotEmpty) {
-                existing['photo'] = bestPhoto;
+              existing.apiExternalId = pid;
+              if (!existing.hasCutout) {
+                existing.photoUrl = apiPhoto;
               }
-            } else if (bestPhoto.isNotEmpty) {
-              final extId = int.tryParse(
-                    (sp['idAPIfootball'] ?? sp['idPlayer'] ?? '').toString(),
-                  ) ??
-                  norm.hashCode.abs();
-              rawPlayers.add({
-                'id': extId,
-                'name': name,
-                'position': (sp['strPosition'] ?? 'Midfielder').toString(),
-                'photo': bestPhoto,
-              });
+            } else {
+              byNorm[norm] = _TempMergedPlayer(
+                apiExternalId: pid,
+                nome: nome,
+                posicao: _mapPosition((p['position'] ?? '').toString()),
+                photoUrl: apiPhoto,
+                hasCutout: false,
+              );
             }
           }
         }
 
+        final merged = byNorm.values.toList();
         final rowsForSupabase = <Map<String, dynamic>>[];
         final activeExtIds = <int>{};
         final activeNames = <String>{};
 
-        for (final p in rawPlayers) {
-          final pid = (p['id'] as num?)?.toInt() ??
-              normalizeName((p['name'] ?? '').toString()).hashCode.abs();
-          final nome = (p['name'] ?? '').toString();
-          if (nome.trim().isEmpty) continue;
-          final pos = _mapPosition((p['position'] ?? '').toString());
-          final rawPhoto = (p['photo'] ?? '').toString().trim();
-          final photoUrl = rawPhoto.isNotEmpty
-              ? rawPhoto
-              : 'https://media.api-sports.io/football/players/$pid.png';
-          final preco = _initialPrice(pos, pid);
+        for (final m in merged) {
+          final preco = _initialPrice(m.posicao, m.apiExternalId);
           final emAlta = preco >= 14.0;
-
-          activeExtIds.add(pid);
-          activeNames.add(normalizeName(nome));
+          activeExtIds.add(m.apiExternalId);
+          activeNames.add(normalizeName(m.nome));
 
           rowsForSupabase.add({
-            'api_external_id': pid,
-            'nome': nome,
-            'posicao': pos.code,
+            'api_external_id': m.apiExternalId,
+            'nome': m.nome,
+            'posicao': m.posicao.code,
             'club_id': clubDbId,
-            'photo_url': photoUrl,
+            'photo_url': m.photoUrl,
             'preco': preco,
             'status': 'provavel',
             'em_alta': emAlta,
@@ -392,12 +464,12 @@ class ApiFootballSyncService {
 
           syncedPlayers.add(
             Player(
-              id: 'api_player_$pid',
-              apiExternalId: pid,
-              nome: nome,
-              posicao: pos,
+              id: 'api_player_${m.apiExternalId}',
+              apiExternalId: m.apiExternalId,
+              nome: m.nome,
+              posicao: m.posicao,
               clubId: clubDbId,
-              photoUrl: photoUrl,
+              photoUrl: m.photoUrl,
               preco: preco,
               mediaPontos: 6.0,
               ultimaPontuacao: 6.0,
@@ -412,11 +484,11 @@ class ApiFootballSyncService {
           if (samplePlayers.length < 5) {
             samplePlayers.add(
               SyncSamplePlayer(
-                apiExternalId: pid,
-                nome: nome,
-                posicao: pos.code,
-                clube: teamName,
-                photoUrl: photoUrl,
+                apiExternalId: m.apiExternalId,
+                nome: m.nome,
+                posicao: m.posicao.code,
+                clube: spec.nome,
+                photoUrl: m.photoUrl,
               ),
             );
           }
@@ -437,7 +509,8 @@ class ApiFootballSyncService {
                 .where((row) {
                   final ext = (row['api_external_id'] as num?)?.toInt() ?? -1;
                   final norm = normalizeName((row['nome'] ?? '').toString());
-                  return !activeExtIds.contains(ext) && !activeNames.contains(norm);
+                  return !activeExtIds.contains(ext) &&
+                      !activeNames.contains(norm);
                 })
                 .map((r) => r['id'].toString())
                 .toList();
@@ -464,23 +537,30 @@ class ApiFootballSyncService {
         }
 
         syncTimestamps[clubDbId] = now;
-        if (i < teams.length - 1) {
-          await Future<void>.delayed(
-            Duration(
-              milliseconds: provider == DataProviderType.apiFootball ? 1500 : 400,
-            ),
-          );
+        onProgress?.call(
+          0.08 + (0.88 * ((i + 1) / officialClubs.length)),
+          'Processando ${i + 1}/${officialClubs.length}: ${spec.nome} — ${merged.length} jogadores com fotos importados!',
+        );
+
+        if (i < officialClubs.length - 1 &&
+            provider == DataProviderType.apiFootball &&
+            cleanKey.isNotEmpty) {
+          await Future<void>.delayed(_antiBlockDelay);
         }
       }
 
       await saveClubSyncTimestamps(syncTimestamps);
-      onProgress?.call(1.0, 'Sincronização em cascata concluída!');
+      onProgress?.call(
+        1.0,
+        'Concluído! ${syncedClubs.length} clubes e ${syncedPlayers.length} jogadores importados com sucesso.',
+      );
+
       return SyncGauchaoResult(
         success: true,
         clubsCount: syncedClubs.length,
         playersCount: syncedPlayers.length,
         deactivatedCount: deactivatedCount,
-        apiSeasonUsed: apiSeasonUsed,
+        apiSeasonUsed: targetSeason,
         samplePlayers: samplePlayers,
         syncedClubs: syncedClubs,
         syncedPlayers: syncedPlayers,
@@ -507,9 +587,8 @@ class ApiFootballSyncService {
     final key = apiFootballKey.trim();
     if (key.isNotEmpty) {
       try {
-        final withLeague = apiLeagueId != null
-            ? '&league=$apiLeagueId&season=2026'
-            : '';
+        final withLeague =
+            apiLeagueId != null ? '&league=$apiLeagueId&season=2026' : '';
         final res = await http.get(
           Uri.parse(
             'https://v3.football.api-sports.io/players?search=${Uri.encodeComponent(cleanQuery)}$withLeague',
@@ -556,19 +635,23 @@ class ApiFootballSyncService {
       } catch (_) {}
     }
 
-    // Fallback gratuito: TheSportsDB searchplayers.php?p=
-    try {
-      final res = await http.get(
-        Uri.parse(
-          'https://www.thesportsdb.com/api/v1/json/123/searchplayers.php?p=${Uri.encodeComponent(cleanQuery)}',
-        ),
-      );
-      if (res.statusCode == 200) {
+    for (final k in const ['3', '123']) {
+      try {
+        final res = await http.get(
+          Uri.parse(
+            'https://www.thesportsdb.com/api/v1/json/$k/searchplayers.php?p=${Uri.encodeComponent(cleanQuery)}',
+          ),
+        );
+        if (res.statusCode != 200 || !res.body.trimLeft().startsWith('{')) {
+          continue;
+        }
         final decoded = jsonDecode(res.body) as Map<String, dynamic>;
         final players = (decoded['player'] as List<dynamic>? ?? const [])
             .cast<Map<String, dynamic>>()
             .where((p) => (p['strSport'] ?? 'Soccer') == 'Soccer')
-            .take(12);
+            .take(12)
+            .toList();
+        if (players.isEmpty) continue;
         return players.map((sp) {
           final nome = (sp['strPlayer'] ?? cleanQuery).toString();
           final cutout = (sp['strCutout'] ?? '').toString().trim();
@@ -594,116 +677,77 @@ class ApiFootballSyncService {
             ultimaAtualizacao: DateTime.now(),
           );
         }).toList();
-      }
-    } catch (_) {}
+      } catch (_) {}
+    }
 
     return const [];
   }
 
-  Future<List<Map<String, dynamic>>> _fetchRecentFixtureRoster(
+  Future<List<Map<String, dynamic>>> _fetchSquadWithRetryOn429(
+    String apiKey,
+    int teamId, {
+    required VoidCallback onRateLimitWait,
+  }) async {
+    for (int attempt = 1; attempt <= 2; attempt++) {
+      try {
+        return await _fetchSquadStrict(apiKey, teamId);
+      } on _RateLimitException {
+        if (attempt == 1) {
+          onRateLimitWait();
+          await Future<void>.delayed(_rateLimitWait);
+          continue;
+        }
+        return const [];
+      } catch (_) {
+        return const [];
+      }
+    }
+    return const [];
+  }
+
+  Future<List<Map<String, dynamic>>> _fetchSquadStrict(
     String apiKey,
     int teamId,
   ) async {
-    final fixturesRes = await http.get(
-      Uri.parse(
-        'https://v3.football.api-sports.io/fixtures?team=$teamId&last=5',
-      ),
+    final res = await http.get(
+      Uri.parse('https://v3.football.api-sports.io/players/squads?team=$teamId'),
       headers: {'x-apisports-key': apiKey},
     );
-    if (fixturesRes.statusCode >= 400) return const [];
-    final fixturesBody =
-        jsonDecode(fixturesRes.body) as Map<String, dynamic>;
-    final fixtures = (fixturesBody['response'] as List<dynamic>? ?? const [])
-        .cast<Map<String, dynamic>>();
-
-    final byId = <int, Map<String, dynamic>>{};
-    for (final fx in fixtures) {
-      final fixtureMap = fx['fixture'] as Map<String, dynamic>?;
-      final fxId = (fixtureMap?['id'] as num?)?.toInt();
-      if (fxId == null) continue;
-
-      final lineupsRes = await http.get(
-        Uri.parse(
-          'https://v3.football.api-sports.io/fixtures/lineups?fixture=$fxId',
-        ),
-        headers: {'x-apisports-key': apiKey},
-      );
-      if (lineupsRes.statusCode >= 400) continue;
-      final lineupsBody =
-          jsonDecode(lineupsRes.body) as Map<String, dynamic>;
-      final lineups = (lineupsBody['response'] as List<dynamic>? ?? const [])
-          .cast<Map<String, dynamic>>();
-
-      final playersRes = await http.get(
-        Uri.parse(
-          'https://v3.football.api-sports.io/fixtures/players?fixture=$fxId',
-        ),
-        headers: {'x-apisports-key': apiKey},
-      );
-      final photoById = <int, String>{};
-      if (playersRes.statusCode < 400) {
-        final pb = jsonDecode(playersRes.body) as Map<String, dynamic>;
-        for (final tb in (pb['response'] as List<dynamic>? ?? const [])) {
-          final teamInfo = tb['team'] as Map<String, dynamic>?;
-          if ((teamInfo?['id'] as num?)?.toInt() != teamId) continue;
-          for (final pl in (tb['players'] as List<dynamic>? ?? const [])) {
-            final pMap = pl['player'] as Map<String, dynamic>?;
-            final pid = (pMap?['id'] as num?)?.toInt();
-            final pUrl = (pMap?['photo'] ?? '').toString().trim();
-            if (pid != null && pUrl.isNotEmpty) photoById[pid] = pUrl;
-          }
-        }
-      }
-
-      for (final lineup in lineups) {
-        final teamInfo = lineup['team'] as Map<String, dynamic>?;
-        if ((teamInfo?['id'] as num?)?.toInt() != teamId) continue;
-        final combined = [
-          ...(lineup['startXI'] as List<dynamic>? ?? const []),
-          ...(lineup['substitutes'] as List<dynamic>? ?? const []),
-        ];
-        for (final item in combined) {
-          final p = item['player'] as Map<String, dynamic>?;
-          final pid = (p?['id'] as num?)?.toInt();
-          final name = (p?['name'] ?? '').toString().trim();
-          if (pid == null || name.isEmpty) continue;
-          byId[pid] = {
-            'id': pid,
-            'name': name,
-            'position': (p?['pos'] ?? 'M').toString(),
-            'photo': photoById[pid] ??
-                'https://media.api-sports.io/football/players/$pid.png',
-          };
-        }
-        final coach = lineup['coach'] as Map<String, dynamic>?;
-        final coachId = (coach?['id'] as num?)?.toInt();
-        final coachName = (coach?['name'] ?? '').toString().trim();
-        if (coachId != null && coachName.isNotEmpty) {
-          byId[coachId] = {
-            'id': coachId,
-            'name': coachName,
-            'position': 'Coach',
-            'photo': (coach?['photo'] ?? '').toString().trim().isNotEmpty
-                ? coach!['photo']
-                : 'https://media.api-sports.io/football/coachs/$coachId.png',
-          };
-        }
-      }
+    if (res.statusCode == 429) {
+      throw const _RateLimitException('API-Football HTTP 429');
     }
-    return byId.values.toList();
+    if (res.statusCode >= 400) return const [];
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    final errors = decoded['errors'];
+    if (errors is Map && errors.isNotEmpty) {
+      final errText = jsonEncode(errors).toLowerCase();
+      if (errText.contains('ratelimit') ||
+          errText.contains('too many requests') ||
+          errText.contains('minute')) {
+        throw _RateLimitException(errText);
+      }
+      return const [];
+    }
+    final responseList = decoded['response'] as List<dynamic>? ?? const [];
+    if (responseList.isEmpty) return const [];
+    final block = responseList.first as Map<String, dynamic>;
+    return (block['players'] as List<dynamic>? ?? const [])
+        .cast<Map<String, dynamic>>();
   }
 
   Future<List<Map<String, dynamic>>> _fetchTheSportsDbPlayers(
     String teamName,
   ) async {
-    for (final key in const ['123', '3']) {
+    for (final key in const ['3', '123']) {
       try {
         final res = await http.get(
           Uri.parse(
             'https://www.thesportsdb.com/api/v1/json/$key/searchplayers.php?t=${Uri.encodeComponent(teamName)}',
           ),
         );
-        if (res.statusCode >= 400) continue;
+        if (res.statusCode >= 400 || !res.body.trimLeft().startsWith('{')) {
+          continue;
+        }
         final body = jsonDecode(res.body) as Map<String, dynamic>;
         final players = body['player'] as List<dynamic>?;
         if (players != null && players.isNotEmpty) {
@@ -737,23 +781,6 @@ class ApiFootballSyncService {
         .cast<Map<String, dynamic>>();
   }
 
-  Future<List<Map<String, dynamic>>> _fetchSquad(
-    String apiKey,
-    int teamId,
-  ) async {
-    final res = await http.get(
-      Uri.parse('https://v3.football.api-sports.io/players/squads?team=$teamId'),
-      headers: {'x-apisports-key': apiKey},
-    );
-    if (res.statusCode >= 400) return const [];
-    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
-    final responseList = decoded['response'] as List<dynamic>? ?? const [];
-    if (responseList.isEmpty) return const [];
-    final block = responseList.first as Map<String, dynamic>;
-    return (block['players'] as List<dynamic>? ?? const [])
-        .cast<Map<String, dynamic>>();
-  }
-
   PlayerPosition _mapPosition(String raw) {
     switch (raw.trim().toLowerCase()) {
       case 'g':
@@ -764,11 +791,11 @@ class ApiFootballSyncService {
       case 'df':
       case 'defender':
       case 'centre-back':
-      case 'left-back':
-      case 'right-back':
         return PlayerPosition.zag;
       case 'lwb':
       case 'rwb':
+      case 'left-back':
+      case 'right-back':
       case 'fullback':
         return PlayerPosition.lat;
       case 'm':
@@ -808,4 +835,20 @@ class ApiFootballSyncService {
     final val = (base + spread).clamp(5.0, 18.0);
     return (val * 100).round() / 100;
   }
+}
+
+class _TempMergedPlayer {
+  _TempMergedPlayer({
+    required this.apiExternalId,
+    required this.nome,
+    required this.posicao,
+    required this.photoUrl,
+    required this.hasCutout,
+  });
+
+  int apiExternalId;
+  final String nome;
+  final PlayerPosition posicao;
+  String photoUrl;
+  final bool hasCutout;
 }
