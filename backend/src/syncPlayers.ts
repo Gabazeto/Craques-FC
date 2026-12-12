@@ -1,5 +1,4 @@
 import 'dotenv/config';
-import { pathToFileURL } from 'node:url';
 import {
   ApiFootballClient,
   type ApiFootballSquadPlayer,
@@ -285,7 +284,7 @@ export const syncBrasileiraoSquads = syncCompetitionSquads;
 
 if (
   process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
+  /[\\/]syncPlayers\.(ts|js)$/.test(process.argv[1])
 ) {
   const cliLeagueId = process.argv[2] ? Number(process.argv[2]) : undefined;
   const cliSeason = process.argv[3] ? Number(process.argv[3]) : undefined;

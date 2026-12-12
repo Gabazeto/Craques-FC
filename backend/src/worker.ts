@@ -1,5 +1,4 @@
 import 'dotenv/config';
-import { pathToFileURL } from 'node:url';
 import { ApiFootballClient } from './apiFootballClient.js';
 import { toPlayerRoundStatsRow } from './scoringEngine.js';
 import { createSupabaseServiceClient } from './supabaseClient.js';
@@ -133,6 +132,6 @@ async function startWorker(): Promise<void> {
   setInterval(runTick, intervalMs);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && /[\\/]worker\.(ts|js)$/.test(process.argv[1])) {
   void startWorker();
 }
