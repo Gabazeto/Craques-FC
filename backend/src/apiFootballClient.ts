@@ -241,11 +241,30 @@ export class ApiFootballClient {
  */
 export async function fetchTheSportsDbClubPlayers(
   teamName: string,
-  apiKey = process.env.THESPORTSDB_API_KEY?.trim() || '3',
+  apiKey = process.env.THESPORTSDB_API_KEY?.trim() || '123',
+  theSportsDbTeamId?: string,
 ): Promise<TheSportsDbPlayer[]> {
-  const keysToTry = apiKey === '3' ? ['3', '123'] : [apiKey, '3', '123'];
+  const keysToTry = [apiKey, '123', '3'];
   for (const k of new Set(keysToTry)) {
     try {
+      if (theSportsDbTeamId && theSportsDbTeamId.trim().length > 0) {
+        const lookupUrl = `https://www.thesportsdb.com/api/v1/json/${encodeURIComponent(k)}/lookup_all_players.php?id=${encodeURIComponent(theSportsDbTeamId.trim())}`;
+        const lookupRes = await fetch(lookupUrl, {
+          headers: { Accept: 'application/json' },
+        });
+        if (lookupRes.ok) {
+          const rawLookup = await lookupRes.text();
+          if (rawLookup.trimStart().startsWith('{')) {
+            const parsed = JSON.parse(rawLookup) as {
+              player?: TheSportsDbPlayer[] | null;
+            };
+            if (Array.isArray(parsed.player) && parsed.player.length > 0) {
+              return parsed.player;
+            }
+          }
+        }
+      }
+
       const url = `https://www.thesportsdb.com/api/v1/json/${encodeURIComponent(k)}/searchplayers.php?t=${encodeURIComponent(teamName)}`;
       const res = await fetch(url, {
         headers: { Accept: 'application/json' },

@@ -25,6 +25,7 @@ export type DataProvider =
 export interface OfficialClubSpec {
   apiFootballId: number;
   theSportsDbName: string;
+  theSportsDbTeamId?: string;
   nome: string;
   sigla: string;
   logoUrl: string;
@@ -34,17 +35,17 @@ export interface OfficialClubSpec {
 
 /** Lista oficial garantida dos 12 clubes do Gauchão 2027 (sem depender de filtro de temporada). */
 export const GAUCHAO_2027_CLUBS: OfficialClubSpec[] = [
-  { apiFootballId: 130, theSportsDbName: 'Gremio', nome: 'Grêmio', sigla: 'GRE', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Gremio_logo.svg/langpt-330px-Gremio_logo.svg.png', corPrimaria: '#1D4ED8', corSecundaria: '#FFFFFF' },
-  { apiFootballId: 119, theSportsDbName: 'Internacional', nome: 'Internacional', sigla: 'INT', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Sport_Club_Internacional_logo.svg/langpt-330px-Sport_Club_Internacional_logo.svg.png', corPrimaria: '#DC2626', corSecundaria: '#FFFFFF' },
-  { apiFootballId: 152, theSportsDbName: 'Juventude', nome: 'Juventude', sigla: 'JUV', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Esporte_Clube_Juventude_logo.svg/langpt-330px-Esporte_Clube_Juventude_logo.svg.png', corPrimaria: '#16A34A', corSecundaria: '#FFFFFF' },
-  { apiFootballId: 1205, theSportsDbName: 'Caxias', nome: 'Caxias', sigla: 'CAX', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Escudo_Oficial_da_Sociedade_Esportiva_e_Recreativa_Caxias_do_Sul.svg/langpt-330px-Escudo_Oficial_da_Sociedade_Esportiva_e_Recreativa_Caxias_do_Sul.svg.png', corPrimaria: '#991B1B', corSecundaria: '#1D4ED8' },
-  { apiFootballId: 1216, theSportsDbName: 'Ypiranga RS', nome: 'Ypiranga-RS', sigla: 'YPI', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Ypiranga_Futebol_Clube.png/330px-Ypiranga_Futebol_Clube.png', corPrimaria: '#CA8A04', corSecundaria: '#16A34A' },
-  { apiFootballId: 143, theSportsDbName: 'Brasil de Pelotas', nome: 'Brasil de Pelotas', sigla: 'BRA', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Gr%C3%AAmio_Esportivo_Brasil_%28Pelotas%2C_Rio_Grande_do_Sul%29_logo_%281_silver_star%29.svg/langpt-330px-Gr%C3%AAmio_Esportivo_Brasil_%28Pelotas%2C_Rio_Grande_do_Sul%29_logo_%281_silver_star%29.svg.png', corPrimaria: '#DC2626', corSecundaria: '#0F172A' },
+  { apiFootballId: 130, theSportsDbName: 'Gremio', theSportsDbTeamId: '134288', nome: 'Grêmio', sigla: 'GRE', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Gremio_logo.svg/langpt-330px-Gremio_logo.svg.png', corPrimaria: '#1D4ED8', corSecundaria: '#FFFFFF' },
+  { apiFootballId: 119, theSportsDbName: 'Internacional', theSportsDbTeamId: '134281', nome: 'Internacional', sigla: 'INT', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Sport_Club_Internacional_logo.svg/langpt-330px-Sport_Club_Internacional_logo.svg.png', corPrimaria: '#DC2626', corSecundaria: '#FFFFFF' },
+  { apiFootballId: 152, theSportsDbName: 'Juventude', theSportsDbTeamId: '135887', nome: 'Juventude', sigla: 'JUV', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Esporte_Clube_Juventude_logo.svg/langpt-330px-Esporte_Clube_Juventude_logo.svg.png', corPrimaria: '#16A34A', corSecundaria: '#FFFFFF' },
+  { apiFootballId: 1205, theSportsDbName: 'Caxias', theSportsDbTeamId: '142265', nome: 'Caxias', sigla: 'CAX', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Escudo_Oficial_da_Sociedade_Esportiva_e_Recreativa_Caxias_do_Sul.svg/langpt-330px-Escudo_Oficial_da_Sociedade_Esportiva_e_Recreativa_Caxias_do_Sul.svg.png', corPrimaria: '#991B1B', corSecundaria: '#1D4ED8' },
+  { apiFootballId: 1216, theSportsDbName: 'Ypiranga RS', theSportsDbTeamId: '138057', nome: 'Ypiranga-RS', sigla: 'YPI', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Ypiranga_Futebol_Clube.png/330px-Ypiranga_Futebol_Clube.png', corPrimaria: '#CA8A04', corSecundaria: '#16A34A' },
+  { apiFootballId: 143, theSportsDbName: 'Brasil de Pelotas', theSportsDbTeamId: '135663', nome: 'Brasil de Pelotas', sigla: 'BRA', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Gr%C3%AAmio_Esportivo_Brasil_%28Pelotas%2C_Rio_Grande_do_Sul%29_logo_%281_silver_star%29.svg/langpt-330px-Gr%C3%AAmio_Esportivo_Brasil_%28Pelotas%2C_Rio_Grande_do_Sul%29_logo_%281_silver_star%29.svg.png', corPrimaria: '#DC2626', corSecundaria: '#0F172A' },
   { apiFootballId: 10018, theSportsDbName: 'Guarany de Bage', nome: 'Guarany de Bagé', sigla: 'GUA', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Guarany_Futebol_Clube.svg/langpt-330px-Guarany_Futebol_Clube.svg.png', corPrimaria: '#B91C1C', corSecundaria: '#FFFFFF' },
-  { apiFootballId: 1213, theSportsDbName: 'Sao Jose RS', nome: 'São José-RS', sigla: 'SJO', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Esporte_Clube_S%C3%A3o_Jos%C3%A9_logo.png/330px-Esporte_Clube_S%C3%A3o_Jos%C3%A9_logo.png', corPrimaria: '#1E40AF', corSecundaria: '#FFFFFF' },
-  { apiFootballId: 19788, theSportsDbName: 'Monsoon', nome: 'Monsoon FC', sigla: 'MON', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/Monsoon_Futebol_Clube_logo.png/330px-Monsoon_Futebol_Clube_logo.png', corPrimaria: '#0284C7', corSecundaria: '#FFFFFF' },
-  { apiFootballId: 7848, theSportsDbName: 'Passo Fundo', nome: 'Passo Fundo', sigla: 'PFU', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Esporte_Clube_Passo_Fundo_logo.svg/langpt-330px-Esporte_Clube_Passo_Fundo_logo.svg.png', corPrimaria: '#15803D', corSecundaria: '#FFFFFF' },
-  { apiFootballId: 1209, theSportsDbName: 'Novo Hamburgo', nome: 'Novo Hamburgo', sigla: 'NHA', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Esporte_Clube_Novo_Hamburgo.svg/langpt-330px-Esporte_Clube_Novo_Hamburgo.svg.png', corPrimaria: '#2563EB', corSecundaria: '#FFFFFF' },
+  { apiFootballId: 1213, theSportsDbName: 'Sao Jose RS', theSportsDbTeamId: '138058', nome: 'São José-RS', sigla: 'SJO', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Esporte_Clube_S%C3%A3o_Jos%C3%A9_logo.png/330px-Esporte_Clube_S%C3%A3o_Jos%C3%A9_logo.png', corPrimaria: '#1E40AF', corSecundaria: '#FFFFFF' },
+  { apiFootballId: 19788, theSportsDbName: 'Monsoon', theSportsDbTeamId: '152626', nome: 'Monsoon FC', sigla: 'MON', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/Monsoon_Futebol_Clube_logo.png/330px-Monsoon_Futebol_Clube_logo.png', corPrimaria: '#0284C7', corSecundaria: '#FFFFFF' },
+  { apiFootballId: 7848, theSportsDbName: 'Passo Fundo', theSportsDbTeamId: '158027', nome: 'Passo Fundo', sigla: 'PFU', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Esporte_Clube_Passo_Fundo_logo.svg/langpt-330px-Esporte_Clube_Passo_Fundo_logo.svg.png', corPrimaria: '#15803D', corSecundaria: '#FFFFFF' },
+  { apiFootballId: 1209, theSportsDbName: 'Novo Hamburgo', theSportsDbTeamId: '147317', nome: 'Novo Hamburgo', sigla: 'NHA', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Esporte_Clube_Novo_Hamburgo.svg/langpt-330px-Esporte_Clube_Novo_Hamburgo.svg.png', corPrimaria: '#2563EB', corSecundaria: '#FFFFFF' },
   { apiFootballId: 1214, theSportsDbName: 'Sao Luiz', nome: 'São Luiz', sigla: 'SLU', logoUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/S%C3%83O-LUIZ.png/330px-S%C3%83O-LUIZ.png', corPrimaria: '#DC2626', corSecundaria: '#FFFFFF' },
 ];
 
@@ -396,6 +397,7 @@ export async function syncCompetitionSquads(
       const tsdbPlayers = await fetchTheSportsDbClubPlayers(
         club.theSportsDbName,
         theSportsDbKey,
+        club.theSportsDbTeamId,
       );
       for (const sp of tsdbPlayers) {
         const name = sp.strPlayer?.trim() ?? '';
